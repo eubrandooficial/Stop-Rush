@@ -1,0 +1,760 @@
+/* ==================== SALAS PUBLICAS & LOBBY ==================== */
+.join-private-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.rooms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 14px;
+}
+
+.room-card {
+  background: var(--blue-deep);
+  border: 3px solid var(--black);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--black);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.room-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.room-card-name {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.15rem;
+  text-shadow: 1px 1px 0 var(--black);
+}
+
+.room-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #dbe8ff;
+}
+
+.pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--blue-soft);
+  border: 2px solid var(--black);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.75rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.pill-badge.full {
+  background: var(--red);
+  color: var(--white);
+}
+
+.pill-badge.yellow {
+  background: var(--yellow);
+  color: var(--black);
+}
+
+.badges-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.lobby-layout {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.lobby-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.lobby-title {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.55rem;
+  text-shadow: 2px 2px 0 var(--black);
+}
+
+.lobby-code-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+  font-size: 0.9rem;
+}
+
+.lobby-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  background: var(--blue-deep);
+  border: 3px solid var(--black);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  font-size: 0.92rem;
+}
+
+.lobby-players-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.lobby-player-tile {
+  background: var(--blue-deep);
+  border: 3px solid var(--black);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.lobby-player-tile:hover {
+  transform: translateY(-2px);
+  background: var(--blue-soft);
+}
+
+.lobby-player-name {
+  font-weight: 900;
+  font-size: 0.9rem;
+  text-align: center;
+  word-break: break-word;
+}
+
+.guest-wait-banner {
+  background: var(--blue-deep);
+  border: 3px solid var(--black);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+  font-weight: 800;
+  color: var(--yellow);
+}
+
+/* ==================== CHAT & EMOJI1..EMOJI5 ==================== */
+.lobby-chat-panel {
+  display: flex;
+  flex-direction: column;
+  height: 520px;
+  position: relative;
+}
+
+.chat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.chat-header h3 {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.1rem;
+  text-shadow: 1px 1px 0 var(--black);
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--blue-deep);
+  border: 3px solid var(--black);
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.chat-msg {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 6px 8px;
+}
+
+.chat-msg-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.chat-msg-sender {
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: var(--yellow);
+}
+
+.chat-msg-text {
+  font-size: 0.9rem;
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.chat-msg-emoji {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.chat-input-area {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.btn-icon-square {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  border: 3px solid var(--black);
+  background: var(--blue-soft);
+  box-shadow: 0 3px 0 var(--black);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.btn-icon-square svg {
+  width: 22px;
+  height: 22px;
+}
+
+.emoji-picker {
+  position: absolute;
+  bottom: 72px;
+  left: 16px;
+  right: 16px;
+  background: var(--blue-card-dark);
+  border: 3px solid var(--black);
+  border-radius: 14px;
+  box-shadow: 0 5px 0 var(--black);
+  padding: 10px;
+  display: flex;
+  justify-content: space-around;
+  gap: 6px;
+  z-index: 25;
+}
+
+.emoji-choice, .ingame-emoji-choice {
+  background: var(--blue-deep);
+  border: 2.5px solid var(--black);
+  border-radius: 12px;
+  padding: 6px;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
+.emoji-choice:hover, .ingame-emoji-choice:hover {
+  transform: scale(1.1);
+  background: var(--yellow);
+}
+
+.emoji-choice img, .ingame-emoji-choice img {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  display: block;
+}
+
+.chat-disabled-notice {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--yellow);
+  text-align: center;
+}
+
+/* ==================== REVISAO DE PALAVRAS ==================== */
+.review-top-hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.review-topic-heading {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.75rem;
+  text-shadow: 2px 2px 0 var(--black);
+  margin-top: 4px;
+}
+
+.review-meta-right {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.mini-letter-pill, .mini-score-pill {
+  background: var(--blue-deep);
+  border: 3px solid var(--black);
+  border-radius: 12px;
+  padding: 6px 12px;
+  font-weight: 800;
+}
+
+.mini-score-pill strong, .mini-letter-pill strong {
+  color: var(--yellow);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.15rem;
+}
+
+.review-instruction {
+  background: var(--blue-deep);
+  border: 3px solid var(--black);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin: 14px 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.review-answers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.review-card {
+  background: var(--blue-deep);
+  border: 4px solid var(--black);
+  border-radius: 16px;
+  box-shadow: 0 4px 0 var(--black);
+  padding: 12px;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+  user-select: none;
+}
+
+.review-card:hover:not(.disabled) {
+  transform: translateY(-2px);
+}
+
+.review-card.approved {
+  background: #0d7a3e;
+  border-color: var(--black);
+}
+
+.review-card.rejected {
+  background: #8f1616;
+  border-color: var(--black);
+}
+
+.review-card.disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+.review-card-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 2px solid rgba(0, 0, 0, 0.45);
+}
+
+.review-card-player span {
+  font-weight: 900;
+  font-size: 0.9rem;
+  color: var(--yellow);
+}
+
+.review-card-word {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.3rem;
+  min-height: 32px;
+  word-break: break-word;
+  margin-bottom: 8px;
+}
+
+.review-card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 900;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.review-footer-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.review-buttons-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* ==================== BATATA QUENTE 1v1 ==================== */
+.hp-top-hud {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.hp-round-badge {
+  background: var(--yellow);
+  color: var(--black);
+  border: 3px solid var(--black);
+  border-radius: 12px;
+  padding: 6px 14px;
+  font-family: 'Fredoka', sans-serif;
+}
+
+.hp-scoreboard {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--blue-deep);
+  border: 3px solid var(--black);
+  border-radius: 16px;
+  padding: 8px 16px;
+}
+
+.hp-player-score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 900;
+}
+
+.hp-vs {
+  font-family: 'Fredoka', sans-serif;
+  color: var(--yellow);
+}
+
+.hp-center-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.hp-prompt-cards {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.hp-prompt-box {
+  background: var(--blue-deep);
+  border: 3px solid var(--black);
+  border-radius: 16px;
+  padding: 10px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.hp-prompt-box span {
+  font-size: 0.75rem;
+  font-weight: 900;
+  color: #cfe0ff;
+}
+
+.hp-prompt-box.wide strong {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.5rem;
+  color: var(--yellow);
+  text-shadow: 2px 2px 0 var(--black);
+}
+
+.hp-bomb-card {
+  width: 100%;
+  max-width: 480px;
+  background: var(--blue-deep);
+  border: 4px solid var(--black);
+  border-radius: 20px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  box-shadow: var(--shadow-hard);
+}
+
+.hp-bomb-card.my-turn {
+  border-color: var(--yellow);
+}
+
+.hp-clock-img {
+  width: 68px;
+  height: 68px;
+  background: var(--white);
+  border: 4px solid var(--black);
+  border-radius: 50%;
+  padding: 5px;
+  animation: pulseClock 0.6s ease-in-out infinite alternate;
+}
+
+@keyframes pulseClock {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+
+.hp-turn-status {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.35rem;
+  text-align: center;
+  text-shadow: 2px 2px 0 var(--black);
+}
+
+.hp-timer-big {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 2rem;
+  color: var(--yellow);
+  text-shadow: 2px 2px 0 var(--black);
+}
+
+.hp-last-play {
+  font-weight: 800;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 999px;
+  padding: 6px 16px;
+}
+
+.hp-input-row {
+  width: 100%;
+  max-width: 540px;
+  display: flex;
+  gap: 10px;
+}
+
+.hp-used-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+/* ==================== RANKING & PODIO ==================== */
+.ranking-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.rank-tab {
+  background: var(--blue-deep);
+  color: var(--white);
+  border: 3px solid var(--black);
+  border-radius: 12px;
+  padding: 8px 14px;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rank-tab.active {
+  background: var(--yellow);
+  color: var(--black);
+}
+
+.ranking-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rank-row {
+  background: var(--blue-deep);
+  border: 3px solid var(--black);
+  border-radius: 14px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+
+.rank-row:hover {
+  transform: translateY(-2px);
+  background: var(--blue-soft);
+}
+
+.rank-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rank-pos {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--yellow);
+  color: var(--black);
+  border: 2.5px solid var(--black);
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.rank-name {
+  font-weight: 900;
+  font-size: 1rem;
+}
+
+.rank-sub {
+  font-size: 0.8rem;
+  color: #cfe0ff;
+  font-weight: 700;
+}
+
+.rank-metric {
+  font-family: 'Fredoka', sans-serif;
+  color: var(--yellow);
+  font-size: 1.12rem;
+  text-align: right;
+  text-shadow: 1px 1px 0 var(--black);
+}
+
+.podium-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.podium-logo {
+  width: 150px;
+  height: auto;
+}
+
+.podium-top3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.podium-card {
+  background: var(--blue-deep);
+  border: 3px solid var(--black);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.podium-card.first {
+  background: #1769ff;
+  border-color: var(--yellow);
+}
+
+.podium-full-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.podium-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+}
+
+/* ==================== CHAT FLUTUANTE IN-GAME ==================== */
+.floating-chat-btn {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 90;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--yellow);
+  border: 3px solid var(--black);
+  box-shadow: 0 5px 0 var(--black);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.floating-chat-btn svg {
+  width: 26px;
+  height: 26px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7));
+}
+
+.ingame-chat-drawer {
+  position: fixed;
+  bottom: 86px;
+  right: 20px;
+  width: min(340px, calc(100vw - 32px));
+  height: 400px;
+  z-index: 95;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+}
+
+@media (max-width: 860px) {
+  .lobby-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .lobby-chat-panel {
+    height: 380px;
+  }
+
+  .hp-input-row {
+    flex-direction: column;
+  }
+}

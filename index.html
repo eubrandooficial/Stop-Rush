@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STOP RUSH - Jogo de Stop Multiplayer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="party.css" />
+</head>
+<body>
+  <div class="bg-pattern" aria-hidden="true"></div>
+
+  <!-- Notificacoes Toast -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- Overlay STOP com zoom/pop usando stop.png -->
+  <div id="stop-overlay" class="stop-overlay hidden">
+    <div class="stop-overlay-card">
+      <img src="stop.png" alt="STOP" class="stop-pop-img" />
+      <div id="stop-overlay-text" class="stop-overlay-text">STOP ACIONADO!</div>
+    </div>
+  </div>
+
+  <!-- Barra superior (oculta no menu principal) -->
+  <header id="top-bar" class="top-bar hidden">
+    <button id="btn-back-menu" class="btn-icon-circle" title="Voltar ao Menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 12H5"></path>
+        <polyline points="12 19 5 12 12 5"></polyline>
+      </svg>
+    </button>
+    <div class="top-bar-brand">
+      <img src="logo.png" alt="STOP RUSH" class="top-bar-logo" />
+      <span id="top-bar-title" class="top-bar-title">STOP RUSH</span>
+    </div>
+    <button id="btn-top-profile" class="top-profile-chip" title="Meu Perfil">
+      <img id="top-avatar-img" src="" alt="Avatar" class="avatar-xs" />
+      <span id="top-player-name">Jogador</span>
+    </button>
+  </header>
+
+  <main class="app-shell">
+    <!-- ==================== 1. MENU PRINCIPAL ==================== -->
+    <section id="screen-menu" class="screen active">
+      <div class="menu-container">
+        <div class="menu-logo-wrap">
+          <img src="logo.png" alt="STOP RUSH" class="menu-logo" />
+        </div>
+
+        <div class="menu-profile-banner card-blue">
+          <div class="menu-profile-info">
+            <img id="menu-avatar-img" src="" alt="Avatar" class="avatar-md" />
+            <div>
+              <div class="label-mini">SEU PERFIL</div>
+              <div id="menu-player-name" class="menu-player-name">Jogador</div>
+            </div>
+          </div>
+          <button id="btn-menu-edit-profile" class="btn-yellow btn-sm">
+            <span class="icon-badge-black">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+            </span>
+            PERFIL
+          </button>
+        </div>
+
+        <div class="menu-actions-grid">
+          <button id="btn-go-multiplayer" class="btn-yellow btn-hero">
+            <span class="icon-badge-black lg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </span>
+            <div class="btn-hero-text">
+              <span class="btn-title">SALAS MULTIPLAYER</span>
+              <span class="btn-sub">Entrar em Party publica ou por codigo</span>
+            </div>
+          </button>
+
+          <button id="btn-go-create" class="btn-yellow btn-hero">
+            <span class="icon-badge-black lg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="16"></line>
+                <line x1="8" y1="12" x2="16" y2="12"></line>
+              </svg>
+            </span>
+            <div class="btn-hero-text">
+              <span class="btn-title">CRIAR PARTY</span>
+              <span class="btn-sub">Stop Classico (ate 30) ou Batata Quente 1v1</span>
+            </div>
+          </button>
+
+          <button id="btn-go-bot" class="btn-yellow btn-hero">
+            <span class="icon-badge-black lg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+                <circle cx="12" cy="5" r="2"></circle>
+                <path d="M12 7v4"></path>
+                <line x1="8" y1="16" x2="8.01" y2="16"></line>
+                <line x1="16" y1="16" x2="16.01" y2="16"></line>
+              </svg>
+            </span>
+            <div class="btn-hero-text">
+              <span class="btn-title">CONTRA UM BOT</span>
+              <span class="btn-sub">Jogue Stop ou Batata Quente contra CPU</span>
+            </div>
+          </button>
+
+          <button id="btn-go-ranking" class="btn-yellow btn-hero">
+            <span class="icon-badge-black lg">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                <path d="M4 22h16"></path>
+                <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+              </svg>
+            </span>
+            <div class="btn-hero-text">
+              <span class="btn-title">RANKING GLOBAL</span>
+              <span class="btn-sub">Vitorias, partidas, rapidos e mais lerdos</span>
+            </div>
+          </button>
+        </div>
+
+        <div class="menu-deco-footer">
+          <img src="clock.png" alt="Relogio" class="clock-deco-sm" />
+          <span>STOP RUSH - MULTIPLAYER REALTIME</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. PERFIL ==================== -->
+    <section id="screen-profile" class="screen">
+      <div class="card-blue panel-md">
+        <h2 class="section-heading">
+          <span class="icon-badge-black">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+          </span>
+          MEU PERFIL
+        </h2>
+
+        <div class="profile-editor-grid">
+          <div class="profile-preview-box">
+            <img id="profile-preview-img" src="" alt="Preview" class="avatar-xl" />
+            <span class="hint-text center">Cole URL de imagem ou GIF animado</span>
+          </div>
+
+          <div class="profile-form-fields">
+            <div class="field-group">
+              <label for="input-profile-name">Seu Nome</label>
+              <input id="input-profile-name" type="text" maxlength="20" placeholder="Digite seu nick..." />
+            </div>
+
+            <div class="field-group">
+              <label for="input-profile-avatar">URL da Foto ou GIF</label>
+              <input id="input-profile-avatar" type="url" placeholder="https://exemplo.com/avatar.gif" />
+            </div>
+
+            <button id="btn-save-profile" class="btn-yellow btn-full">
+              <span class="icon-badge-black">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+              </span>
+              SALVAR PERFIL
+            </button>
+          </div>
+        </div>
+
+        <div class="divider-line"></div>
+        <h3 class="sub-heading">SUAS ESTATISTICAS</h3>
+        <div id="my-stats-grid" class="stats-cards-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. RANKING ==================== -->
+    <section id="screen-ranking" class="screen">
+      <div class="card-blue panel-lg">
+        <div class="panel-header-row">
+          <h2 class="section-heading">
+            <span class="icon-badge-black">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+                <path d="M4 22h16"></path>
+              </svg>
+            </span>
+            RANKING GLOBAL
+          </h2>
+          <button id="btn-refresh-ranking" class="btn-yellow btn-sm">ATUALIZAR</button>
+        </div>
+
+        <p class="hint-text">Toque em qualquer jogador da lista para abrir o perfil com foto, nome e estatisticas.</p>
+
+        <div class="ranking-tabs">
+          <button class="rank-tab active" data-rank="wins">VITORIAS / DERROTAS</button>
+          <button class="rank-tab" data-rank="games">MAIS PARTIDAS</button>
+          <button class="rank-tab" data-rank="fastest">MAIS RAPIDOS</button>
+          <button class="rank-tab" data-rank="slowest">MAIS LERDOS</button>
+        </div>
+
+        <div id="ranking-list" class="ranking-list">
+          <div class="empty-state">Carregando ranking...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. MULTIPLAYER (SALAS PUBLICAS) ==================== -->
+    <section id="screen-multiplayer" class="screen">
+      <div class="card-blue panel-lg">
+        <div class="panel-header-row">
+          <h2 class="section-heading">
+            <span class="icon-badge-black">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+              </svg>
+            </span>
+            SALAS MULTIPLAYER
+          </h2>
+          <button id="btn-mp-to-create" class="btn-yellow btn-sm">CRIAR PARTY</button>
+        </div>
+
+        <div class="join-private-bar">
+          <input id="input-private-code" type="text" placeholder="Codigo da sala privada..." />
+          <button id="btn-join-by-code" class="btn-yellow btn-sm">ENTRAR POR CODIGO</button>
+        </div>
+
+        <div id="public-rooms-list" class="rooms-grid">
+          <div class="empty-state">Buscando salas publicas...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. CRIAR PARTY ==================== -->
+    <section id="screen-create" class="screen">
+      <div class="card-blue panel-lg">
+        <h2 class="section-heading">
+          <span class="icon-badge-black">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+          </span>
+          CRIAR NOVA PARTY
+        </h2>
+
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="create-room-name">Nome da Sala</label>
+            <input id="create-room-name" type="text" maxlength="28" value="Party Stop Rush" />
+          </div>
+
+          <div class="field-group">
+            <label for="create-room-mode">Modo da Sala</label>
+            <select id="create-room-mode">
+              <option value="classic">Stop Classico (ate 30 jogadores)</option>
+              <option value="hotpotato">Batata Quente 1v1 (15s - 3 rodadas)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="create-room-visibility">Tipo de Sala</label>
+            <select id="create-room-visibility">
+              <option value="public">Publica (visivel na aba Multiplayer)</option>
+              <option value="private">Privada (exige senha)</option>
+            </select>
+          </div>
+
+          <div id="create-password-wrap" class="field-group hidden">
+            <label for="create-room-password">Senha da Sala</label>
+            <input id="create-room-password" type="text" maxlength="20" placeholder="Digite a senha..." />
+          </div>
+
+          <div id="create-max-players-wrap" class="field-group">
+            <label for="create-max-players">Maximo de Jogadores (2 a 30)</label>
+            <input id="create-max-players" type="number" min="2" max="30" value="10" />
+          </div>
+
+          <div id="create-min-players-wrap" class="field-group">
+            <label for="create-min-players">Minimo de Jogadores</label>
+            <input id="create-min-players" type="number" min="2" max="30" value="2" />
+          </div>
+
+          <div id="create-rounds-wrap" class="field-group">
+            <label for="create-rounds">Rodadas (1 a 10)</label>
+            <input id="create-rounds" type="number" min="1" max="10" value="5" />
+          </div>
+
+          <div id="create-time-wrap" class="field-group">
+            <label for="create-round-time">Tempo por Rodada</label>
+            <select id="create-round-time">
+              <option value="45">45 segundos</option>
+              <option value="60" selected>60 segundos</option>
+              <option value="90">90 segundos</option>
+              <option value="120">120 segundos</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="toggle-card">
+          <div>
+            <div class="toggle-title">Permitir mensagens no chat</div>
+            <div class="toggle-sub">Se desligado, jogadores so podem clicar no botao de emojis (emoji1 a emoji5).</div>
+          </div>
+          <label class="switch">
+            <input id="create-allow-chat" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="topics-manager">
+          <div class="topics-header">
+            <h3>Topicos da Sala (<span id="create-topics-count">10</span>)</h3>
+            <button id="btn-reset-create-topics" type="button" class="btn-yellow btn-xs">RESTAURAR 10 PADROES</button>
+          </div>
+          <div class="add-topic-row">
+            <input id="create-new-topic" type="text" maxlength="26" placeholder="Adicionar novo topico..." />
+            <button id="btn-add-create-topic" type="button" class="btn-yellow btn-sm">ADICIONAR</button>
+          </div>
+          <div id="create-topics-list" class="topics-chips"></div>
+        </div>
+
+        <button id="btn-submit-create-room" class="btn-yellow btn-full btn-lg">
+          <span class="icon-badge-black">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          </span>
+          CRIAR SALA E ENTRAR
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 6. CONFIGURAR CONTRA BOT ==================== -->
+    <section id="screen-bot-setup" class="screen">
+      <div class="card-blue panel-lg">
+        <h2 class="section-heading">
+          <span class="icon-badge-black">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="10" rx="2"></rect>
+              <circle cx="12" cy="5" r="2"></circle>
+              <path d="M12 7v4"></path>
+            </svg>
+          </span>
+          JOGAR CONTRA BOT
+        </h2>
+
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="bot-mode-select">Modo contra Bot</label>
+            <select id="bot-mode-select">
+              <option value="classic">Stop Classico vs Bot</option>
+              <option value="hotpotato">Batata Quente vs Bot (15s - 3 rodadas)</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label for="bot-difficulty">Velocidade do Bot</label>
+            <select id="bot-difficulty">
+              <option value="easy">Lerdo (Facil)</option>
+              <option value="medium" selected>Normal (Medio)</option>
+              <option value="hard">Relampago (Dificil)</option>
+            </select>
+          </div>
+
+          <div id="bot-rounds-wrap" class="field-group">
+            <label for="bot-rounds">Rodadas (1 a 10)</label>
+            <input id="bot-rounds" type="number" min="1" max="10" value="3" />
+          </div>
+
+          <div id="bot-time-wrap" class="field-group">
+            <label for="bot-round-time">Tempo por Rodada</label>
+            <select id="bot-round-time">
+              <option value="45">45 segundos</option>
+              <option value="60" selected>60 segundos</option>
+              <option value="90">90 segundos</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="bot-topics-manager" class="topics-manager">
+          <div class="topics-header">
+            <h3>Topicos (<span id="bot-topics-count">10</span>)</h3>
+            <button id="btn-reset-bot-topics" type="button" class="btn-yellow btn-xs">RESTAURAR 10 PADROES</button>
+          </div>
+          <div class="add-topic-row">
+            <input id="bot-new-topic" type="text" maxlength="26" placeholder="Novo topico..." />
+            <button id="btn-add-bot-topic" type="button" class="btn-yellow btn-sm">ADICIONAR</button>
+          </div>
+          <div id="bot-topics-list" class="topics-chips"></div>
+        </div>
+
+        <button id="btn-start-bot-game" class="btn-yellow btn-full btn-lg">
+          <span class="icon-badge-black">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+          </span>
+          COMECAR CONTRA O BOT
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 7. LOBBY DA SALA ==================== -->
+    <section id="screen-lobby" class="screen">
+      <div class="lobby-layout">
+        <div class="card-blue lobby-main">
+          <div class="lobby-header">
+            <div>
+              <div id="lobby-badges" class="badges-row"></div>
+              <h2 id="lobby-room-name" class="lobby-title">Sala</h2>
+              <div class="lobby-code-row">
+                <span>Codigo: <strong id="lobby-room-code">---</strong></span>
+                <button id="btn-copy-room-code" class="btn-yellow btn-xs">COPIAR CODIGO</button>
+              </div>
+            </div>
+            <button id="btn-leave-room" class="btn-danger btn-sm">SAIR DA SALA</button>
+          </div>
+
+          <div class="lobby-meta-bar">
+            <span>Jogadores: <strong id="lobby-player-count">0/0</strong> (Min: <strong id="lobby-min-players">2</strong>)</span>
+            <span>Rodadas: <strong id="lobby-rounds-info">5</strong></span>
+          </div>
+
+          <div id="lobby-topics-preview" class="topics-chips compact"></div>
+
+          <h3 class="sub-heading">JOGADORES NA PARTY (toque para ver perfil)</h3>
+          <div id="lobby-players-grid" class="lobby-players-grid"></div>
+
+          <div id="lobby-host-controls" class="lobby-host-controls hidden">
+            <button id="btn-host-start-game" class="btn-yellow btn-full btn-lg">
+              <span class="icon-badge-black">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+              </span>
+              INICIAR PARTIDA
+            </button>
+            <div id="lobby-wait-min-msg" class="hint-text center"></div>
+          </div>
+
+          <div id="lobby-guest-wait" class="guest-wait-banner hidden">
+            Aguardando o host iniciar a partida...
+          </div>
+        </div>
+
+        <!-- Painel de Chat -->
+        <aside class="card-blue lobby-chat-panel">
+          <div class="chat-header">
+            <h3>CHAT DA PARTY</h3>
+            <span id="chat-mode-badge" class="pill-badge">TEXTO + EMOJIS</span>
+          </div>
+          <div id="lobby-chat-messages" class="chat-messages"></div>
+
+          <div id="emoji-picker-popover" class="emoji-picker hidden">
+            <button class="emoji-choice" data-emoji="emoji1.png"><img src="emoji1.png" alt="Emoji 1" /></button>
+            <button class="emoji-choice" data-emoji="emoji2.png"><img src="emoji2.png" alt="Emoji 2" /></button>
+            <button class="emoji-choice" data-emoji="emoji3.png"><img src="emoji3.png" alt="Emoji 3" /></button>
+            <button class="emoji-choice" data-emoji="emoji4.png"><img src="emoji4.png" alt="Emoji 4" /></button>
+            <button class="emoji-choice" data-emoji="emoji5.png"><img src="emoji5.png" alt="Emoji 5" /></button>
+          </div>
+
+          <div class="chat-input-area">
+            <button id="btn-toggle-emoji-picker" class="btn-icon-square" title="Enviar Emoji">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+                <line x1="9" y1="9" x2="9.01" y2="9"></line>
+                <line x1="15" y1="9" x2="15.01" y2="9"></line>
+              </svg>
+            </button>
+            <input id="chat-text-input" type="text" maxlength="140" placeholder="Digite sua mensagem..." />
+            <button id="btn-send-chat" class="btn-yellow btn-sm">ENVIAR</button>
+          </div>
+          <div id="chat-disabled-notice" class="chat-disabled-notice hidden">
+            Chat de texto bloqueado pelo host. Toque no botao de emoji ao lado!
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== 8. JOGO STOP CLASSICO ==================== -->
+    <section id="screen-game-classic" class="screen">
+      <div class="game-hud card-blue">
+        <div class="hud-item">
+          <span class="hud-label">RODADA</span>
+          <strong id="classic-round-label" class="hud-value">1 / 5</strong>
+        </div>
+
+        <div class="hud-letter-box">
+          <span class="hud-label">LETRA</span>
+          <div id="classic-letter-display" class="letter-badge">A</div>
+        </div>
+
+        <div class="hud-timer-box">
+          <img src="clock.png" alt="Relogio" class="clock-hud-img" />
+          <div class="timer-bar-stack">
+            <div class="timer-top-row">
+              <span class="hud-label">TEMPO</span>
+              <strong id="classic-timer-seconds">60s</strong>
+            </div>
+            <div class="progress-track">
+              <div id="classic-timer-bar" class="progress-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-item">
+          <span class="hud-label">SEUS PONTOS</span>
+          <strong id="classic-my-score" class="hud-value score-yellow">0 PTS</strong>
+        </div>
+      </div>
+
+      <div class="card-blue game-progress-card">
+        <div class="progress-label-row">
+          <span>Progresso das respostas</span>
+          <span id="classic-fill-count">0 / 10</span>
+        </div>
+        <div class="progress-track slim">
+          <div id="classic-fill-bar" class="progress-fill green"></div>
+        </div>
+      </div>
+
+      <div id="classic-topics-inputs" class="classic-inputs-grid"></div>
+
+      <div class="stop-action-bar">
+        <button id="btn-trigger-stop" class="btn-stop-big">
+          <img src="stop.png" alt="STOP" class="btn-stop-thumb" />
+          <span>DAR STOP!</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 9. REVISAO DE PALAVRAS ==================== -->
+    <section id="screen-review" class="screen">
+      <div class="card-blue panel-lg">
+        <div class="review-top-hud">
+          <div>
+            <span class="pill-badge">AMOSTRA DE PALAVRAS</span>
+            <h2 id="review-topic-title" class="review-topic-heading">Topico: Animal</h2>
+          </div>
+          <div class="review-meta-right">
+            <div class="mini-letter-pill">Letra <strong id="review-letter">A</strong></div>
+            <div class="mini-score-pill">Seus Pontos: <strong id="review-my-score">0</strong></div>
+          </div>
+        </div>
+
+        <div class="progress-label-row">
+          <span id="review-topic-counter">Topico 1 de 10</span>
+          <span>5 PTS por palavra aprovada</span>
+        </div>
+        <div class="progress-track slim">
+          <div id="review-progress-bar" class="progress-fill"></div>
+        </div>
+
+        <div class="review-instruction">
+          Clique <strong>1 vez</strong> na palavra para <strong>APROVAR</strong>. Clique <strong>de novo</strong> para <strong>NAO APROVAR</strong>. Depois toque em Continuar!
+        </div>
+
+        <div id="review-answers-grid" class="review-answers-grid"></div>
+
+        <div class="review-footer-actions">
+          <div id="review-continue-status" class="hint-text"></div>
+          <div class="review-buttons-row">
+            <button id="btn-review-continue" class="btn-yellow btn-lg">
+              <span class="icon-badge-black">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </span>
+              CONTINUAR
+            </button>
+            <button id="btn-host-force-next" class="btn-danger btn-sm hidden">AVANCAR TOPICO (HOST)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 10. BATATA QUENTE 1v1 ==================== -->
+    <section id="screen-hotpotato" class="screen">
+      <div class="card-blue panel-lg hotpotato-panel">
+        <div class="hp-top-hud">
+          <div class="hp-round-badge">RODADA <strong id="hp-round-num">1 / 3</strong></div>
+          <div class="hp-scoreboard">
+            <div class="hp-player-score">
+              <img id="hp-p1-avatar" src="" alt="" class="avatar-sm" />
+              <span id="hp-p1-name">Voce</span>
+              <strong id="hp-p1-wins" class="score-yellow">0</strong>
+            </div>
+            <span class="hp-vs">VS</span>
+            <div class="hp-player-score">
+              <strong id="hp-p2-wins" class="score-yellow">0</strong>
+              <span id="hp-p2-name">Oponente</span>
+              <img id="hp-p2-avatar" src="" alt="" class="avatar-sm" />
+            </div>
+          </div>
+        </div>
+
+        <div class="hp-center-stage">
+          <div class="hp-prompt-cards">
+            <div class="hp-prompt-box">
+              <span>LETRA</span>
+              <strong id="hp-letter" class="letter-badge">A</strong>
+            </div>
+            <div class="hp-prompt-box wide">
+              <span>TOPICO ATUAL</span>
+              <strong id="hp-topic">Animal</strong>
+            </div>
+          </div>
+
+          <div id="hp-bomb-card" class="hp-bomb-card">
+            <img src="clock.png" alt="Relogio Batata Quente" class="hp-clock-img" />
+            <div id="hp-turn-status" class="hp-turn-status">SUA VEZ!</div>
+            <div id="hp-timer-text" class="hp-timer-big">15.0s</div>
+            <div class="progress-track">
+              <div id="hp-timer-bar" class="progress-fill danger"></div>
+            </div>
+          </div>
+
+          <div id="hp-last-play" class="hp-last-play">Aguardando primeira palavra...</div>
+
+          <div class="hp-input-row">
+            <input id="hp-word-input" type="text" maxlength="32" placeholder="Digite a palavra e passe a batata!" autocomplete="off" />
+            <button id="btn-hp-pass" class="btn-yellow btn-lg">PASSAR BATATA</button>
+          </div>
+
+          <div id="hp-used-words" class="hp-used-words"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 11. PODIO FINAL ==================== -->
+    <section id="screen-podium" class="screen">
+      <div class="card-blue panel-lg">
+        <div class="podium-header">
+          <img src="logo.png" alt="STOP RUSH" class="podium-logo" />
+          <h2>FIM DA PARTIDA!</h2>
+        </div>
+
+        <div id="podium-top3" class="podium-top3"></div>
+        <div id="podium-full-list" class="podium-full-list"></div>
+
+        <div class="podium-actions">
+          <button id="btn-podium-back-lobby" class="btn-yellow btn-lg">VOLTAR AO LOBBY</button>
+          <button id="btn-podium-exit-menu" class="btn-danger btn-lg">SAIR PARA O MENU</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: INSPECIONAR PERFIL ==================== -->
+  <div id="modal-player-profile" class="modal-backdrop hidden">
+    <div class="modal-card card-blue">
+      <button id="btn-close-profile-modal" class="btn-close-modal">X</button>
+      <div class="modal-profile-top">
+        <img id="modal-prof-avatar" src="" alt="Avatar" class="avatar-xl" />
+        <h3 id="modal-prof-name" class="modal-prof-name">Jogador</h3>
+      </div>
+      <div id="modal-prof-stats" class="stats-cards-grid compact"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SENHA DA SALA ==================== -->
+  <div id="modal-password" class="modal-backdrop hidden">
+    <div class="modal-card card-blue small">
+      <button id="btn-close-password-modal" class="btn-close-modal">X</button>
+      <h3>SALA PRIVADA</h3>
+      <p class="hint-text">Digite a senha para entrar na sala <strong id="modal-pass-room-name"></strong>:</p>
+      <div class="field-group">
+        <input id="modal-pass-input" type="password" placeholder="Senha da sala..." />
+      </div>
+      <button id="btn-confirm-room-password" class="btn-yellow btn-full">ENTRAR NA SALA</button>
+    </div>
+  </div>
+
+  <!-- Chat flutuante em partida Multiplayer -->
+  <button id="btn-ingame-chat" class="floating-chat-btn hidden" title="Abrir Chat">
+    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+    </svg>
+  </button>
+
+  <div id="ingame-chat-drawer" class="ingame-chat-drawer card-blue hidden">
+    <div class="chat-header">
+      <h3>CHAT DA PARTIDA</h3>
+      <button id="btn-close-ingame-chat" class="btn-yellow btn-xs">FECHAR</button>
+    </div>
+    <div id="ingame-chat-messages" class="chat-messages"></div>
+    <div id="ingame-emoji-picker" class="emoji-picker hidden">
+      <button class="ingame-emoji-choice" data-emoji="emoji1.png"><img src="emoji1.png" alt="Emoji 1" /></button>
+      <button class="ingame-emoji-choice" data-emoji="emoji2.png"><img src="emoji2.png" alt="Emoji 2" /></button>
+      <button class="ingame-emoji-choice" data-emoji="emoji3.png"><img src="emoji3.png" alt="Emoji 3" /></button>
+      <button class="ingame-emoji-choice" data-emoji="emoji4.png"><img src="emoji4.png" alt="Emoji 4" /></button>
+      <button class="ingame-emoji-choice" data-emoji="emoji5.png"><img src="emoji5.png" alt="Emoji 5" /></button>
+    </div>
+    <div class="chat-input-area">
+      <button id="btn-toggle-ingame-emoji" class="btn-icon-square" title="Emojis">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+          <line x1="9" y1="9" x2="9.01" y2="9"></line>
+          <line x1="15" y1="9" x2="15.01" y2="9"></line>
+        </svg>
+      </button>
+      <input id="ingame-chat-input" type="text" maxlength="120" placeholder="Mensagem..." />
+      <button id="btn-send-ingame-chat" class="btn-yellow btn-xs">OK</button>
+    </div>
+    <div id="ingame-chat-disabled-notice" class="chat-disabled-notice hidden">
+      Texto bloqueado. Use apenas emojis!
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
