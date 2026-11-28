@@ -95,7 +95,7 @@ async function discoverMusicTracks() {
   for (let i = 1; i <= 25; i++) {
     const url = `music${i}.mp3`;
     try {
-      const res = await fetch(url, { method: "HEAD" });
+      const res = await fetch(url, { method: "HEAD", cache: "no-store" });
       if (res.ok) {
         found.push(url);
       } else {
@@ -254,13 +254,13 @@ const state = {
 
   // Criador de Boneco
   avatarCategories: [
-    { key: "pele", label: "Pele", prefixes: ["pele"], required: true },
-    { key: "camisa", label: "Camisa", prefixes: ["camisa"], required: false },
-    { key: "olhos", label: "Olhos", prefixes: ["olhos"], required: false },
-    { key: "boca", label: "Boca", prefixes: ["boca"], required: false },
-    { key: "cabelo", label: "Cabelo", prefixes: ["cabelo"], required: false },
-    { key: "acessorio", label: "Acessorio", prefixes: ["acessorio", "acessório"], required: false },
-    { key: "chapeu", label: "Chapeu", prefixes: ["chapeu", "chapéu"], required: false }
+    { key: "pele", label: "Pele", prefixes: ["pele", "Pele"], required: true },
+    { key: "camisa", label: "Camisa", prefixes: ["camisa", "Camisa"], required: false },
+    { key: "olhos", label: "Olhos", prefixes: ["olhos", "Olhos"], required: false },
+    { key: "boca", label: "Boca", prefixes: ["boca", "Boca"], required: false },
+    { key: "cabelo", label: "Cabelo", prefixes: ["cabelo", "Cabelo"], required: false },
+    { key: "acessorio", label: "Acessorio", prefixes: ["acessorio", "acessório", "Acessorio"], required: false },
+    { key: "chapeu", label: "Chapeu", prefixes: ["chapeu", "chapéu", "Chapeu"], required: false }
   ],
   avatarAssets: null,
   avatarActiveCategory: "pele",
@@ -701,38 +701,54 @@ async function saveCurrentProfile() {
 $("btn-save-profile").addEventListener("click", saveCurrentProfile);
 
 /* ---- CRIADOR DE BONECO DINAMICO ---- */
+function checkImageByTag(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(true);
+    img.onerror = () => resolve(false);
+    img.src = url + "?t=" + Date.now();
+  });
+}
+
 async function checkImageAssetExists(url) {
   try {
-    const res = await fetch(url, { method: "HEAD" });
-    if (!res.ok) return false;
-    const ct = res.headers.get("content-type") || "";
-    return !ct || ct.startsWith("image/");
-  } catch (_) {
+    const res = await fetch(url, { method: "HEAD", cache: "no-store" });
+    if (res.ok) {
+      const ct = (res.headers.get("content-type") || "").toLowerCase();
+      if (!ct.includes("text/html")) return true;
+    }
     return false;
+  } catch (_) {
+    return await checkImageByTag(url);
   }
 }
 
 async function discoverCategoryAssets(prefixes) {
   const found = [];
   for (const prefix of prefixes) {
-    const base = `${prefix}.png`;
-    if (await checkImageAssetExists(base)) {
-      found.push(base);
+    for (const candidate of [`${prefix}.png`, `${prefix}0.png`]) {
+      if (await checkImageAssetExists(candidate)) {
+        found.push(candidate);
+      }
     }
+
+    let misses = 0;
     for (let i = 1; i <= 30; i++) {
       const numbered = `${prefix}${i}.png`;
       if (await checkImageAssetExists(numbered)) {
         found.push(numbered);
+        misses = 0;
       } else {
-        break;
+        misses++;
+        if (misses >= 3) break;
       }
     }
   }
   return [...new Set(found)];
 }
 
-async function loadAllAvatarAssets() {
-  if (state.avatarAssets) return state.avatarAssets;
+async function loadAllAvatarAssets(forceRefresh = false) {
+  if (state.avatarAssets && !forceRefresh) return state.avatarAssets;
   const result = {};
   await Promise.all(
     state.avatarCategories.map(async (cat) => {
@@ -822,7 +838,7 @@ function renderAvatarCreatorUI() {
 $("btn-open-avatar-creator").addEventListener("click", async () => {
   $("modal-avatar-creator").classList.remove("hidden");
   $("avatar-items-grid").innerHTML = `<div class="empty-state">Procurando assets do boneco...</div>`;
-  await loadAllAvatarAssets();
+  await loadAllAvatarAssets(true);
   updateAvatarStagePreview();
   renderAvatarCreatorUI();
 });
@@ -871,11 +887,17 @@ $("btn-save-avatar-creator").addEventListener("click", async () => {
       img.src = src;
     });
 
+  // Mesmo enquadramento do circulo menor para tampar a parte cortada do torso
+  const scale = 1.22;
+  const drawSize = 256 * scale;
+  const dx = (256 - drawSize) / 2;
+  const dy = 256 * 0.02;
+
   for (const cat of state.avatarCategories) {
     const src = state.avatarSelection[cat.key];
     if (src) {
       const loaded = await loadImg(src);
-      if (loaded) ctx.drawImage(loaded, 0, 0, 256, 256);
+      if (loaded) ctx.drawImage(loaded, dx, dy, drawSize, drawSize);
     }
   }
 

@@ -904,13 +904,13 @@ input:disabled {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .avatar-stage {
-  width: 210px;
-  height: 210px;
-  border-radius: 22px;
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
   border: 4px solid var(--black);
   box-shadow: var(--shadow-hard);
   background: var(--blue-soft);
@@ -920,9 +920,10 @@ input:disabled {
 
 .avatar-layer {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: -11%;
+  top: 2%;
+  width: 122%;
+  height: 122%;
   object-fit: contain;
   pointer-events: none;
 }
@@ -999,6 +1000,7 @@ input:disabled {
   font-family: 'Fredoka', sans-serif;
   font-size: 0.78rem;
   font-weight: 700;
+  overflow: hidden;
 }
 
 .avatar-item-btn.selected {
