@@ -80,6 +80,8 @@ const audioState = {
   musicPlayer: new Audio(),
   roletaPlayer: new Audio("roleta.mp3"),
   timerPlayer: new Audio("timer.mp3"),
+  alarmPlayer: new Audio("alarm.mp3"),
+  alarmTimeoutId: null,
   unlocked: false,
   musicStarted: false,
   timerPlaying: false
@@ -127,6 +129,7 @@ function applyAudioSettingsToPlayers() {
   audioState.musicPlayer.volume = s.musicOff ? 0 : s.musicVol;
   audioState.roletaPlayer.volume = s.sfxVol;
   audioState.timerPlayer.volume = s.sfxVol * 0.75;
+  audioState.alarmPlayer.volume = s.sfxVol;
 
   if (s.musicOff) {
     audioState.musicPlayer.pause();
@@ -184,6 +187,26 @@ function stopTimerAudio() {
   audioState.timerPlaying = false;
   audioState.timerPlayer.pause();
   audioState.timerPlayer.currentTime = 0;
+}
+
+function stopAlarmAudio() {
+  if (audioState.alarmTimeoutId) {
+    clearTimeout(audioState.alarmTimeoutId);
+    audioState.alarmTimeoutId = null;
+  }
+  audioState.alarmPlayer.pause();
+  audioState.alarmPlayer.currentTime = 0;
+}
+
+function playAlarmShort(durationMs = 1700) {
+  stopAlarmAudio();
+  if (audioState.settings.sfxVol <= 0) return;
+  audioState.alarmPlayer.currentTime = 0;
+  audioState.alarmPlayer.volume = audioState.settings.sfxVol;
+  audioState.alarmPlayer.play().catch(() => {});
+  audioState.alarmTimeoutId = setTimeout(() => {
+    stopAlarmAudio();
+  }, durationMs);
 }
 
 // Som pop.mp3 em cliques de botoes
@@ -299,13 +322,14 @@ function setContinueButtonLabel(text) {
 
 function showStopPop(labelText = "STOP ACIONADO!") {
   stopTimerAudio();
-  playSfx("alarm.mp3");
+  playAlarmShort(1700);
   const overlay = $("stop-overlay");
   $("stop-overlay-text").textContent = labelText;
   overlay.classList.remove("hidden");
   setTimeout(() => {
     overlay.classList.add("hidden");
-  }, 1500);
+    stopAlarmAudio();
+  }, 1700);
 }
 
 function clearRouletteTimers() {
@@ -318,6 +342,7 @@ function clearRouletteTimers() {
 
 function playLetterRoulette(targetLetter, onComplete) {
   clearRouletteTimers();
+  stopAlarmAudio();
   state.roulettePlaying = true;
   stopTimerAudio();
 
@@ -1265,7 +1290,6 @@ function enterRoomSubscription(roomId) {
       return;
     }
 
-    // Failover automatico de host caso o host caia/feche a aba
     if (!room.players[room.hostId]) {
       const sorted = Object.values(room.players).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
       if (sorted[0] && sorted[0].id === state.profile.id) {
@@ -1285,6 +1309,7 @@ function enterRoomSubscription(roomId) {
 
 async function exitRoomSubscription(shouldLeaveDB = true) {
   stopTimerAudio();
+  stopAlarmAudio();
   clearRouletteTimers();
   if (state.mpAutoSaveTimeout) {
     clearTimeout(state.mpAutoSaveTimeout);
@@ -1329,6 +1354,7 @@ function syncMultiplayerUI(room) {
 
   if (room.status === "waiting") {
     stopTimerAudio();
+    stopAlarmAudio();
     clearRouletteTimers();
     state.inGameTab = "answers";
     state.mpLastRenderedRoundKey = null;
@@ -1362,6 +1388,7 @@ function syncMultiplayerUI(room) {
     const stopMarker = `${game.currentRound}_${game.stopTriggeredAt}`;
     if (state.mpLastStopMarker !== stopMarker) {
       state.mpLastStopMarker = stopMarker;
+      state.inGameTab = "answers";
       showStopPop(`${game.stopTriggeredBy || "ALGUEM"} DEU STOP!`);
     }
 
@@ -1371,6 +1398,7 @@ function syncMultiplayerUI(room) {
 
   if (room.status === "finished") {
     stopTimerAudio();
+    stopAlarmAudio();
     clearRouletteTimers();
     state.inGameTab = "answers";
     renderPodiumMP(room);
@@ -1743,6 +1771,7 @@ function tickMultiplayerTimers() {
 /* ---- PODIO MULTIPLAYER ---- */
 function renderPodiumUI(sortedPlayers, isBotMatch) {
   stopTimerAudio();
+  stopAlarmAudio();
   clearRouletteTimers();
   showScreen("screen-podium", "PODIO FINAL");
 
@@ -1823,6 +1852,7 @@ $("btn-podium-exit-menu").addEventListener("click", async () => {
 /* ==================== MODO CONTRA BOT ==================== */
 function clearBotTimers() {
   stopTimerAudio();
+  stopAlarmAudio();
   clearRouletteTimers();
   state.botTimers.forEach((id) => {
     clearInterval(id);
@@ -2185,7 +2215,7 @@ function runBotHotPotatoLoop() {
     $("hp-timer-bar").style.width = `${(rem / g.turnDurationSec) * 100}%`;
 
     if (rem <= 0) {
-      playSfx("alarm.mp3");
+      playAlarmShort(1700);
       if (g.turn === "player") {
         g.botWins++;
         g.lastPlayText = "A batata explodiu com voce! Ponto do Bot!";
