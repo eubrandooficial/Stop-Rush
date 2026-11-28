@@ -86,7 +86,7 @@ body {
 .stop-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(5, 18, 56, 0.82);
+  background: rgba(5, 18, 56, 0.84);
   backdrop-filter: blur(4px);
   z-index: 500;
   display: grid;
@@ -127,7 +127,90 @@ body {
   100% { transform: scale(1) rotate(0deg); opacity: 1; }
 }
 
-/* ==================== TOP BAR ==================== */
+/* ==================== ROLETA DE LETRAS ==================== */
+.roulette-card {
+  width: min(440px, 92vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 18px;
+}
+
+.roulette-title {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.45rem;
+  color: var(--yellow);
+  text-shadow: 2px 2px 0 var(--black);
+}
+
+.roulette-window {
+  width: min(360px, 82vw);
+  height: 108px;
+  background: var(--blue-deep);
+  border: 4px solid var(--black);
+  border-radius: 18px;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.roulette-center-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 82px;
+  height: 82px;
+  transform: translate(-50%, -50%);
+  border: 4px solid var(--yellow);
+  border-radius: 16px;
+  box-shadow: 0 0 0 999px rgba(4, 15, 45, 0.38);
+  z-index: 3;
+  pointer-events: none;
+}
+
+.roulette-track {
+  display: flex;
+  align-items: center;
+  will-change: transform;
+}
+
+.roulette-tile {
+  width: 76px;
+  height: 76px;
+  margin: 0 4px;
+  flex-shrink: 0;
+  background: var(--blue-soft);
+  color: var(--white);
+  border: 3px solid var(--black);
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 2.1rem;
+  font-weight: 700;
+  text-shadow: 2px 2px 0 var(--black);
+}
+
+.roulette-tile.winner {
+  background: var(--yellow);
+  color: var(--black);
+  text-shadow: none;
+}
+
+.roulette-tile.zoomed {
+  animation: letterZoomPop 0.45s cubic-bezier(0.22, 1.5, 0.36, 1) forwards;
+  z-index: 4;
+}
+
+@keyframes letterZoomPop {
+  0% { transform: scale(1); }
+  55% { transform: scale(1.26); }
+  100% { transform: scale(1.12); }
+}
+
+/* ==================== TOP BAR & ABAS STOPOTS ==================== */
 .top-bar {
   position: sticky;
   top: 0;
@@ -139,6 +222,12 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.top-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .btn-icon-circle {
@@ -196,6 +285,61 @@ body {
   box-shadow: 0 3px 0 var(--black);
 }
 
+.ingame-nav-tabs {
+  max-width: 1080px;
+  margin: 14px auto 0;
+  padding: 0 16px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.ingame-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--blue-deep);
+  color: var(--white);
+  border: 3px solid var(--black);
+  border-radius: 14px;
+  padding: 11px 12px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: 0 4px 0 var(--black);
+  cursor: pointer;
+  position: relative;
+}
+
+.ingame-tab-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.ingame-tab-btn.active {
+  background: var(--yellow);
+  color: var(--black);
+}
+
+.tab-unread-badge {
+  background: var(--red);
+  color: var(--white);
+  border: 2px solid var(--black);
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 0.72rem;
+  font-weight: 900;
+}
+
+.ingame-chat-fullscreen {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 200px);
+  min-height: 430px;
+  position: relative;
+}
+
 /* ==================== AVATARS ==================== */
 .avatar-xs, .avatar-sm, .avatar-md, .avatar-xl {
   border-radius: 50%;
@@ -215,7 +359,7 @@ body {
   width: 100%;
   max-width: 1080px;
   margin: 0 auto;
-  padding: 20px 16px 80px;
+  padding: 18px 16px 60px;
 }
 
 .screen {
@@ -412,6 +556,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
   padding: 14px 18px;
 }
@@ -420,6 +565,12 @@ body {
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+.menu-banner-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .label-mini {
@@ -505,6 +656,18 @@ body {
   font-size: 0.85rem;
   font-weight: 900;
   color: #e4eeff;
+}
+
+.slider-label-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.range-yellow {
+  width: 100%;
+  accent-color: var(--yellow);
+  cursor: pointer;
 }
 
 input[type="text"],
@@ -672,10 +835,10 @@ input:disabled {
   background: var(--red);
 }
 
-/* ==================== PERFIL & STATS ==================== */
+/* ==================== PERFIL & CRIADOR DE BONECO ==================== */
 .profile-editor-grid {
   display: grid;
-  grid-template-columns: 160px 1fr;
+  grid-template-columns: 185px 1fr;
   gap: 18px;
   align-items: center;
 }
@@ -724,6 +887,138 @@ input:disabled {
   font-size: 1.35rem;
   color: var(--yellow);
   text-shadow: 1px 1px 0 var(--black);
+}
+
+.avatar-creator-modal {
+  max-width: 760px !important;
+}
+
+.avatar-creator-layout {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.avatar-stage-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar-stage {
+  width: 210px;
+  height: 210px;
+  border-radius: 22px;
+  border: 4px solid var(--black);
+  box-shadow: var(--shadow-hard);
+  background: var(--blue-soft);
+  position: relative;
+  overflow: hidden;
+}
+
+.avatar-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.avatar-bg-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+
+.avatar-bg-row input[type="color"] {
+  width: 38px;
+  height: 30px;
+  border: 2.5px solid var(--black);
+  border-radius: 8px;
+  cursor: pointer;
+  background: transparent;
+}
+
+.avatar-options-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.avatar-cat-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.avatar-cat-tab {
+  background: var(--blue-deep);
+  color: var(--white);
+  border: 2.5px solid var(--black);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.avatar-cat-tab.active {
+  background: var(--yellow);
+  color: var(--black);
+}
+
+.avatar-items-grid {
+  background: var(--blue-deep);
+  border: 3px solid var(--black);
+  border-radius: 14px;
+  padding: 10px;
+  min-height: 220px;
+  max-height: 280px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 8px;
+  align-content: start;
+}
+
+.avatar-item-btn {
+  background: var(--blue-card);
+  color: var(--white);
+  border: 3px solid var(--black);
+  border-radius: 12px;
+  padding: 6px;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.avatar-item-btn.selected {
+  background: var(--yellow);
+  color: var(--black);
+  border-color: var(--white);
+}
+
+.avatar-item-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.avatar-maintenance-box {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px 14px;
+  color: var(--yellow);
+  font-weight: 800;
 }
 
 /* ==================== LOBBY EXTRA ==================== */
@@ -905,13 +1200,18 @@ input:disabled {
   cursor: pointer;
 }
 
-.btn-stop-big:hover {
+.btn-stop-big:hover:not(:disabled) {
   background: var(--yellow-hover);
 }
 
-.btn-stop-big:active {
+.btn-stop-big:active:not(:disabled) {
   transform: translateY(4px);
   box-shadow: 0 2px 0 var(--black);
+}
+
+.btn-stop-big:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .btn-stop-thumb {
@@ -935,6 +1235,8 @@ input:disabled {
   width: 100%;
   max-width: 460px;
   position: relative;
+  max-height: 92vh;
+  overflow-y: auto;
 }
 
 .modal-card.small {
@@ -976,7 +1278,8 @@ input:disabled {
 @media (max-width: 720px) {
   .menu-actions-grid,
   .form-grid-2,
-  .profile-editor-grid {
+  .profile-editor-grid,
+  .avatar-creator-layout {
     grid-template-columns: 1fr;
   }
 
@@ -986,5 +1289,10 @@ input:disabled {
 
   .hud-timer-box {
     grid-column: span 2;
+  }
+
+  .ingame-tab-btn {
+    font-size: 0.85rem;
+    padding: 9px 6px;
   }
 }

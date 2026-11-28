@@ -27,14 +27,17 @@ import {
   castReviewVote,
   markReviewContinue,
   isWordApprovedByVotes,
+  calculateTopicPointsMap,
+  normalizeAnswerWord,
   advanceClassicReview,
   passHotPotatoWord,
   handleHotPotatoTimeout,
   resetRoomToLobby
 } from "./multiplayer.js";
 
-/* ==================== ESTADO GLOBAL ==================== */
+/* ==================== CONFIGURACOES & PERFIL ==================== */
 const PROFILE_STORAGE_KEY = "stop_rush_profile_v1";
+const SETTINGS_STORAGE_KEY = "stop_rush_audio_v1";
 
 function loadOrCreateProfile() {
   try {
@@ -54,6 +57,146 @@ function loadOrCreateProfile() {
   return created;
 }
 
+function loadAudioSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        sfxVol: parsed.sfxVol ?? 0.8,
+        musicVol: parsed.musicVol ?? 0.45,
+        musicOff: Boolean(parsed.musicOff)
+      };
+    }
+  } catch (_) {}
+  return { sfxVol: 0.8, musicVol: 0.45, musicOff: false };
+}
+
+/* ==================== SISTEMA DE AUDIO ==================== */
+const audioState = {
+  settings: loadAudioSettings(),
+  musicTracks: ["music1.mp3", "music2.mp3"],
+  lastMusicIdx: -1,
+  musicPlayer: new Audio(),
+  roletaPlayer: new Audio("roleta.mp3"),
+  timerPlayer: new Audio("timer.mp3"),
+  unlocked: false,
+  musicStarted: false,
+  timerPlaying: false
+};
+
+audioState.roletaPlayer.loop = true;
+audioState.timerPlayer.loop = true;
+
+async function discoverMusicTracks() {
+  const found = [];
+  for (let i = 1; i <= 25; i++) {
+    const url = `music${i}.mp3`;
+    try {
+      const res = await fetch(url, { method: "HEAD" });
+      if (res.ok) {
+        found.push(url);
+      } else {
+        break;
+      }
+    } catch (_) {
+      break;
+    }
+  }
+  if (found.length > 0) {
+    audioState.musicTracks = found;
+  }
+}
+
+function playNextMusicTrack() {
+  if (audioState.settings.musicOff || audioState.musicTracks.length === 0) return;
+  let nextIdx = Math.floor(Math.random() * audioState.musicTracks.length);
+  if (audioState.musicTracks.length > 1 && nextIdx === audioState.lastMusicIdx) {
+    nextIdx = (nextIdx + 1) % audioState.musicTracks.length;
+  }
+  audioState.lastMusicIdx = nextIdx;
+  audioState.musicPlayer.src = audioState.musicTracks[nextIdx];
+  audioState.musicPlayer.volume = audioState.settings.musicVol;
+  audioState.musicPlayer.play().catch(() => {});
+}
+
+audioState.musicPlayer.addEventListener("ended", playNextMusicTrack);
+
+function applyAudioSettingsToPlayers() {
+  const s = audioState.settings;
+  audioState.musicPlayer.volume = s.musicOff ? 0 : s.musicVol;
+  audioState.roletaPlayer.volume = s.sfxVol;
+  audioState.timerPlayer.volume = s.sfxVol * 0.75;
+
+  if (s.musicOff) {
+    audioState.musicPlayer.pause();
+  } else if (audioState.unlocked) {
+    if (!audioState.musicPlayer.src) {
+      playNextMusicTrack();
+    } else if (audioState.musicPlayer.paused) {
+      audioState.musicPlayer.play().catch(() => {});
+    }
+  }
+}
+
+function unlockAudioOnFirstGesture() {
+  if (audioState.unlocked) return;
+  audioState.unlocked = true;
+  if (!audioState.settings.musicOff && !audioState.musicStarted) {
+    audioState.musicStarted = true;
+    playNextMusicTrack();
+  }
+}
+
+document.addEventListener("pointerdown", unlockAudioOnFirstGesture, { passive: true });
+document.addEventListener("keydown", unlockAudioOnFirstGesture, { passive: true });
+
+function playSfx(file) {
+  if (audioState.settings.sfxVol <= 0) return;
+  try {
+    const snd = new Audio(file);
+    snd.volume = audioState.settings.sfxVol;
+    snd.play().catch(() => {});
+  } catch (_) {}
+}
+
+function startRoletaAudio() {
+  if (audioState.settings.sfxVol <= 0) return;
+  audioState.roletaPlayer.currentTime = 0;
+  audioState.roletaPlayer.volume = audioState.settings.sfxVol;
+  audioState.roletaPlayer.play().catch(() => {});
+}
+
+function stopRoletaAudio() {
+  audioState.roletaPlayer.pause();
+  audioState.roletaPlayer.currentTime = 0;
+}
+
+function startTimerAudio() {
+  if (audioState.timerPlaying || audioState.settings.sfxVol <= 0) return;
+  audioState.timerPlaying = true;
+  audioState.timerPlayer.currentTime = 0;
+  audioState.timerPlayer.volume = audioState.settings.sfxVol * 0.75;
+  audioState.timerPlayer.play().catch(() => {});
+}
+
+function stopTimerAudio() {
+  audioState.timerPlaying = false;
+  audioState.timerPlayer.pause();
+  audioState.timerPlayer.currentTime = 0;
+}
+
+// Som pop.mp3 em cliques de botoes
+document.addEventListener("click", (e) => {
+  const target = e.target.closest(
+    "button, .rank-tab, .rank-row, .lobby-player-tile, .review-card, .avatar-cat-tab, .avatar-item-btn"
+  );
+  if (target && !target.disabled) {
+    playSfx("pop.mp3");
+  }
+});
+
+/* ==================== ESTADO GLOBAL ==================== */
 const state = {
   profile: loadOrCreateProfile(),
   currentScreen: "screen-menu",
@@ -63,6 +206,12 @@ const state = {
   rankingData: [],
   pendingPasswordRoom: null,
   unsubPublicRooms: null,
+
+  // Abas in-game (Stopots)
+  inGameTab: "answers",
+  unreadChatCount: 0,
+  roulettePlaying: false,
+  rouletteTimeoutIds: [],
 
   // Multiplayer
   roomId: null,
@@ -74,10 +223,34 @@ const state = {
   mpSubmittedRound: null,
   mpRecordedMatchAt: null,
   mpLastChatCount: 0,
+  mpAutoSaveTimeout: null,
 
   // Bot Match
   botGame: null,
-  botTimers: []
+  botTimers: [],
+
+  // Criador de Boneco
+  avatarCategories: [
+    { key: "pele", label: "Pele", prefixes: ["pele"], required: true },
+    { key: "camisa", label: "Camisa", prefixes: ["camisa"], required: false },
+    { key: "olhos", label: "Olhos", prefixes: ["olhos"], required: false },
+    { key: "boca", label: "Boca", prefixes: ["boca"], required: false },
+    { key: "cabelo", label: "Cabelo", prefixes: ["cabelo"], required: false },
+    { key: "acessorio", label: "Acessorio", prefixes: ["acessorio", "acessório"], required: false },
+    { key: "chapeu", label: "Chapeu", prefixes: ["chapeu", "chapéu"], required: false }
+  ],
+  avatarAssets: null,
+  avatarActiveCategory: "pele",
+  avatarSelection: {
+    pele: null,
+    camisa: null,
+    olhos: null,
+    boca: null,
+    cabelo: null,
+    acessorio: null,
+    chapeu: null,
+    bgColor: "#1a5ef0"
+  }
 };
 
 /* ==================== HELPERS DE UI ==================== */
@@ -113,13 +286,114 @@ function showToast(msg, isError = false) {
   setTimeout(() => el.remove(), 3400);
 }
 
+function setContinueButtonLabel(text) {
+  $("btn-review-continue").innerHTML = `
+    <span class="icon-badge-black">
+      <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="9 18 15 12 9 6"></polyline>
+      </svg>
+    </span>
+    ${escapeHtml(text)}
+  `;
+}
+
 function showStopPop(labelText = "STOP ACIONADO!") {
+  stopTimerAudio();
+  playSfx("alarm.mp3");
   const overlay = $("stop-overlay");
   $("stop-overlay-text").textContent = labelText;
   overlay.classList.remove("hidden");
   setTimeout(() => {
     overlay.classList.add("hidden");
   }, 1500);
+}
+
+function clearRouletteTimers() {
+  state.rouletteTimeoutIds.forEach((id) => clearTimeout(id));
+  state.rouletteTimeoutIds = [];
+  state.roulettePlaying = false;
+  stopRoletaAudio();
+  $("roulette-overlay").classList.add("hidden");
+}
+
+function playLetterRoulette(targetLetter, onComplete) {
+  clearRouletteTimers();
+  state.roulettePlaying = true;
+  stopTimerAudio();
+
+  const overlay = $("roulette-overlay");
+  const track = $("roulette-track");
+  $("roulette-status-text").textContent = "SORTEANDO LETRA...";
+
+  const tilePitch = 84;
+  const totalTiles = 26;
+  const winnerIndex = 2;
+  const tiles = [];
+
+  for (let i = 0; i < totalTiles; i++) {
+    if (i === winnerIndex) {
+      tiles.push(targetLetter);
+    } else {
+      const rand = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+      tiles.push(rand === targetLetter && i < 5 ? "★" : rand);
+    }
+  }
+
+  track.style.transition = "none";
+  track.innerHTML = tiles
+    .map(
+      (l, idx) =>
+        `<div class="roulette-tile ${idx === winnerIndex ? "winner" : ""}" data-idx="${idx}">${escapeHtml(l)}</div>`
+    )
+    .join("");
+
+  overlay.classList.remove("hidden");
+
+  const winWidth = overlay.querySelector(".roulette-window").clientWidth || 320;
+  const startX = -((totalTiles - 3) * tilePitch);
+  const endX = winWidth / 2 - (winnerIndex * tilePitch + tilePitch / 2);
+
+  track.style.transform = `translateX(${startX}px)`;
+  track.getBoundingClientRect();
+
+  startRoletaAudio();
+  requestAnimationFrame(() => {
+    track.style.transition = "transform 1.85s cubic-bezier(0.12, 0.85, 0.25, 1)";
+    track.style.transform = `translateX(${endX}px)`;
+  });
+
+  const t1 = setTimeout(() => {
+    stopRoletaAudio();
+    playSfx("letra.mp3");
+    $("roulette-status-text").textContent = `LETRA SORTEADA: ${targetLetter}!`;
+    const winnerEl = track.querySelector(`.roulette-tile[data-idx="${winnerIndex}"]`);
+    if (winnerEl) winnerEl.classList.add("zoomed");
+  }, 1880);
+
+  const t2 = setTimeout(() => {
+    overlay.classList.add("hidden");
+    state.roulettePlaying = false;
+    if (typeof onComplete === "function") onComplete();
+  }, 2750);
+
+  state.rouletteTimeoutIds.push(t1, t2);
+}
+
+function isInActiveMatch() {
+  if (state.room && ["playing", "reviewing"].includes(state.room.status)) return true;
+  if (
+    state.botGame &&
+    [
+      "screen-game-classic",
+      "screen-review",
+      "screen-hotpotato",
+      "screen-ingame-ranking",
+      "screen-ingame-chat"
+    ].includes(state.currentScreen)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 function showScreen(screenId, title = "STOP RUSH") {
@@ -135,15 +409,135 @@ function showScreen(screenId, title = "STOP RUSH") {
     $("top-bar-title").textContent = title;
   }
 
-  const showFloatingChat =
-    Boolean(state.roomId) &&
-    ["screen-game-classic", "screen-review", "screen-hotpotato"].includes(screenId);
-  $("btn-ingame-chat").classList.toggle("hidden", !showFloatingChat);
-  if (!showFloatingChat) {
-    $("ingame-chat-drawer").classList.add("hidden");
+  const inMatchScreens = [
+    "screen-game-classic",
+    "screen-review",
+    "screen-hotpotato",
+    "screen-ingame-ranking",
+    "screen-ingame-chat"
+  ];
+  const showTabs = inMatchScreens.includes(screenId) && isInActiveMatch();
+  $("ingame-nav-tabs").classList.toggle("hidden", !showTabs);
+
+  if (showTabs) {
+    $("tab-btn-chat").classList.toggle("hidden", !state.roomId);
+    $("tab-btn-answers").classList.toggle("active", state.inGameTab === "answers");
+    $("tab-btn-ranking").classList.toggle("active", state.inGameTab === "ranking");
+    $("tab-btn-chat").classList.toggle("active", state.inGameTab === "chat");
   }
 }
 
+function getCurrentAnswersScreenInfo() {
+  if (state.room) {
+    if (state.room.status === "reviewing") return { id: "screen-review", title: "AMOSTRA DE PALAVRAS" };
+    if (state.room.status === "playing") {
+      return state.room.game?.mode === "hotpotato"
+        ? { id: "screen-hotpotato", title: "BATATA QUENTE 1v1" }
+        : { id: "screen-game-classic", title: "STOP CLASSICO" };
+    }
+  }
+  if (state.botGame) {
+    if (state.botGame.mode === "hotpotato") return { id: "screen-hotpotato", title: "BATATA QUENTE vs BOT" };
+    if (state.botGame.inReview) return { id: "screen-review", title: "REVISAO vs BOT" };
+    return { id: "screen-game-classic", title: "STOP vs BOT" };
+  }
+  return null;
+}
+
+function renderInGameScoreboard() {
+  const list = $("ingame-ranking-list");
+  let players = [];
+
+  if (state.room) {
+    players = Object.values(state.room.players || {});
+  } else if (state.botGame) {
+    const g = state.botGame;
+    const pScore = g.mode === "hotpotato" ? g.playerWins : g.playerScore;
+    const bScore = g.mode === "hotpotato" ? g.botWins : g.botScore;
+    players = [
+      { id: state.profile.id, name: state.profile.name, avatarUrl: state.profile.avatarUrl, score: pScore },
+      { id: "bot", name: "StopBot", avatarUrl: BOT_AVATAR, score: bScore }
+    ];
+  }
+
+  players.sort((a, b) => (b.score || 0) - (a.score || 0));
+  list.innerHTML = "";
+  players.forEach((p, idx) => {
+    const row = document.createElement("div");
+    row.className = "rank-row";
+    row.innerHTML = `
+      <div class="rank-left">
+        <div class="rank-pos">${idx + 1}</div>
+        <img src="${escapeHtml(p.id === "bot" ? BOT_AVATAR : getSafeAvatar(p.avatarUrl))}" class="avatar-sm" alt="" />
+        <div>
+          <div class="rank-name">${escapeHtml(p.name)}</div>
+          <div class="rank-sub">${p.id === state.profile.id ? "Voce" : "Jogador na sala"}</div>
+        </div>
+      </div>
+      <div class="rank-metric">${p.score || 0} PTS</div>
+    `;
+    row.querySelector("img").onerror = (e) => (e.target.src = DEFAULT_AVATAR);
+    row.addEventListener("click", () => openPlayerProfileModal(p));
+    list.appendChild(row);
+  });
+}
+
+function switchInGameTab(tabName) {
+  state.inGameTab = tabName;
+  if (tabName === "answers") {
+    const info = getCurrentAnswersScreenInfo();
+    if (info) showScreen(info.id, info.title);
+  } else if (tabName === "ranking") {
+    renderInGameScoreboard();
+    showScreen("screen-ingame-ranking", "PLACAR DA PARTIDA");
+  } else if (tabName === "chat") {
+    state.unreadChatCount = 0;
+    $("chat-unread-badge").classList.add("hidden");
+    showScreen("screen-ingame-chat", "CHAT DA SALA");
+    const box = $("ingame-chat-messages");
+    box.scrollTop = box.scrollHeight;
+  }
+}
+
+$("tab-btn-answers").addEventListener("click", () => switchInGameTab("answers"));
+$("tab-btn-ranking").addEventListener("click", () => switchInGameTab("ranking"));
+$("tab-btn-chat").addEventListener("click", () => switchInGameTab("chat"));
+
+/* ==================== MODAL CONFIGURACOES DE AUDIO ==================== */
+function openSettingsModal() {
+  const s = audioState.settings;
+  $("setting-sfx-vol").value = Math.round(s.sfxVol * 100);
+  $("setting-sfx-val").textContent = `${Math.round(s.sfxVol * 100)}%`;
+  $("setting-music-vol").value = Math.round(s.musicVol * 100);
+  $("setting-music-val").textContent = `${Math.round(s.musicVol * 100)}%`;
+  $("setting-music-off").checked = s.musicOff;
+  $("modal-settings").classList.remove("hidden");
+}
+
+$("btn-menu-settings").addEventListener("click", openSettingsModal);
+$("btn-top-settings").addEventListener("click", openSettingsModal);
+$("btn-close-settings-modal").addEventListener("click", () => $("modal-settings").classList.add("hidden"));
+
+$("setting-sfx-vol").addEventListener("input", (e) => {
+  $("setting-sfx-val").textContent = `${e.target.value}%`;
+});
+$("setting-music-vol").addEventListener("input", (e) => {
+  $("setting-music-val").textContent = `${e.target.value}%`;
+});
+
+$("btn-confirm-settings").addEventListener("click", () => {
+  audioState.settings = {
+    sfxVol: Number($("setting-sfx-vol").value) / 100,
+    musicVol: Number($("setting-music-vol").value) / 100,
+    musicOff: $("setting-music-off").checked
+  };
+  localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(audioState.settings));
+  applyAudioSettingsToPlayers();
+  $("modal-settings").classList.add("hidden");
+  showToast("Configuracoes de som salvas!");
+});
+
+/* ==================== PERFIL, UPLOAD E CRIADOR DE BONECO ==================== */
 function renderProfileHeader() {
   const avatar = getSafeAvatar(state.profile.avatarUrl);
   $("menu-avatar-img").src = avatar;
@@ -199,7 +593,6 @@ async function openPlayerProfileModal(playerOrId) {
   $("modal-player-profile").classList.remove("hidden");
 }
 
-/* ==================== PERFIL ==================== */
 async function openMyProfileScreen() {
   $("input-profile-name").value = state.profile.name;
   $("input-profile-avatar").value = state.profile.avatarUrl || "";
@@ -220,7 +613,46 @@ $("input-profile-avatar").addEventListener("input", (e) => {
   preview.onerror = () => (preview.src = DEFAULT_AVATAR);
 });
 
-$("btn-save-profile").addEventListener("click", async () => {
+$("btn-trigger-upload").addEventListener("click", () => {
+  $("input-profile-upload").click();
+});
+
+$("input-profile-upload").addEventListener("change", (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rawResult = reader.result;
+    if (file.type === "image/gif" && file.size <= 300 * 1024) {
+      $("input-profile-avatar").value = rawResult;
+      $("profile-preview-img").src = rawResult;
+      showToast("GIF carregado! Clique em Salvar Perfil.");
+      return;
+    }
+
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const size = 256;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide) / 2;
+      const sy = (img.height - minSide) / 2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+      const compressed = canvas.toDataURL("image/jpeg", 0.85);
+      $("input-profile-avatar").value = compressed;
+      $("profile-preview-img").src = compressed;
+      showToast("Foto carregada! Clique em Salvar Perfil.");
+    };
+    img.src = rawResult;
+  };
+  reader.readAsDataURL(file);
+});
+
+async function saveCurrentProfile() {
   const name = $("input-profile-name").value.trim();
   const avatarUrl = $("input-profile-avatar").value.trim();
   if (name.length < 2) {
@@ -239,9 +671,197 @@ $("btn-save-profile").addEventListener("click", async () => {
   } catch (err) {
     showToast("Perfil salvo localmente (erro ao sincronizar DB).", true);
   }
+}
+
+$("btn-save-profile").addEventListener("click", saveCurrentProfile);
+
+/* ---- CRIADOR DE BONECO DINAMICO ---- */
+async function checkImageAssetExists(url) {
+  try {
+    const res = await fetch(url, { method: "HEAD" });
+    if (!res.ok) return false;
+    const ct = res.headers.get("content-type") || "";
+    return !ct || ct.startsWith("image/");
+  } catch (_) {
+    return false;
+  }
+}
+
+async function discoverCategoryAssets(prefixes) {
+  const found = [];
+  for (const prefix of prefixes) {
+    const base = `${prefix}.png`;
+    if (await checkImageAssetExists(base)) {
+      found.push(base);
+    }
+    for (let i = 1; i <= 30; i++) {
+      const numbered = `${prefix}${i}.png`;
+      if (await checkImageAssetExists(numbered)) {
+        found.push(numbered);
+      } else {
+        break;
+      }
+    }
+  }
+  return [...new Set(found)];
+}
+
+async function loadAllAvatarAssets() {
+  if (state.avatarAssets) return state.avatarAssets;
+  const result = {};
+  await Promise.all(
+    state.avatarCategories.map(async (cat) => {
+      result[cat.key] = await discoverCategoryAssets(cat.prefixes);
+    })
+  );
+  state.avatarAssets = result;
+
+  if (!state.avatarSelection.pele && result.pele?.length > 0) {
+    state.avatarSelection.pele = result.pele[0];
+  }
+  return result;
+}
+
+function updateAvatarStagePreview() {
+  $("avatar-stage").style.background = state.avatarSelection.bgColor;
+  for (const cat of state.avatarCategories) {
+    const imgEl = $(`layer-${cat.key}`);
+    const val = state.avatarSelection[cat.key];
+    if (val) {
+      imgEl.src = val;
+      imgEl.classList.remove("hidden");
+    } else {
+      imgEl.src = "";
+      imgEl.classList.add("hidden");
+    }
+  }
+}
+
+function renderAvatarCreatorUI() {
+  const tabsEl = $("avatar-cat-tabs");
+  tabsEl.innerHTML = "";
+  state.avatarCategories.forEach((cat) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `avatar-cat-tab ${state.avatarActiveCategory === cat.key ? "active" : ""}`;
+    btn.textContent = cat.label;
+    btn.addEventListener("click", () => {
+      state.avatarActiveCategory = cat.key;
+      renderAvatarCreatorUI();
+    });
+    tabsEl.appendChild(btn);
+  });
+
+  const gridEl = $("avatar-items-grid");
+  const catObj = state.avatarCategories.find((c) => c.key === state.avatarActiveCategory);
+  const items = state.avatarAssets?.[state.avatarActiveCategory] || [];
+
+  gridEl.innerHTML = "";
+  if (items.length === 0) {
+    gridEl.innerHTML = `
+      <div class="avatar-maintenance-box">
+        Categoria "${escapeHtml(catObj.label)}" em manutencao!<br/>
+        <small>Nenhum asset (${escapeHtml(catObj.prefixes[0])}*.png) encontrado ainda.</small>
+      </div>
+    `;
+    return;
+  }
+
+  if (!catObj.required) {
+    const noneBtn = document.createElement("button");
+    noneBtn.type = "button";
+    noneBtn.className = `avatar-item-btn ${!state.avatarSelection[catObj.key] ? "selected" : ""}`;
+    noneBtn.textContent = "NENHUM";
+    noneBtn.addEventListener("click", () => {
+      state.avatarSelection[catObj.key] = null;
+      updateAvatarStagePreview();
+      renderAvatarCreatorUI();
+    });
+    gridEl.appendChild(noneBtn);
+  }
+
+  items.forEach((url) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `avatar-item-btn ${state.avatarSelection[catObj.key] === url ? "selected" : ""}`;
+    btn.innerHTML = `<img src="${escapeHtml(url)}" alt="${escapeHtml(catObj.label)}" />`;
+    btn.addEventListener("click", () => {
+      state.avatarSelection[catObj.key] = url;
+      updateAvatarStagePreview();
+      renderAvatarCreatorUI();
+    });
+    gridEl.appendChild(btn);
+  });
+}
+
+$("btn-open-avatar-creator").addEventListener("click", async () => {
+  $("modal-avatar-creator").classList.remove("hidden");
+  $("avatar-items-grid").innerHTML = `<div class="empty-state">Procurando assets do boneco...</div>`;
+  await loadAllAvatarAssets();
+  updateAvatarStagePreview();
+  renderAvatarCreatorUI();
 });
 
-/* ==================== RANKING ==================== */
+$("btn-close-avatar-modal").addEventListener("click", () => {
+  $("modal-avatar-creator").classList.add("hidden");
+});
+
+$("avatar-bg-picker").addEventListener("input", (e) => {
+  state.avatarSelection.bgColor = e.target.value;
+  updateAvatarStagePreview();
+});
+
+$("btn-avatar-random").addEventListener("click", () => {
+  if (!state.avatarAssets) return;
+  for (const cat of state.avatarCategories) {
+    const list = state.avatarAssets[cat.key] || [];
+    if (list.length === 0) {
+      state.avatarSelection[cat.key] = null;
+      continue;
+    }
+    if (!cat.required && Math.random() < 0.25) {
+      state.avatarSelection[cat.key] = null;
+    } else {
+      state.avatarSelection[cat.key] = list[Math.floor(Math.random() * list.length)];
+    }
+  }
+  updateAvatarStagePreview();
+  renderAvatarCreatorUI();
+});
+
+$("btn-save-avatar-creator").addEventListener("click", async () => {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = state.avatarSelection.bgColor || "#1a5ef0";
+  ctx.fillRect(0, 0, 256, 256);
+
+  const loadImg = (src) =>
+    new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+
+  for (const cat of state.avatarCategories) {
+    const src = state.avatarSelection[cat.key];
+    if (src) {
+      const loaded = await loadImg(src);
+      if (loaded) ctx.drawImage(loaded, 0, 0, 256, 256);
+    }
+  }
+
+  const dataUrl = canvas.toDataURL("image/png");
+  $("input-profile-avatar").value = dataUrl;
+  $("profile-preview-img").src = dataUrl;
+  $("modal-avatar-creator").classList.add("hidden");
+  await saveCurrentProfile();
+});
+
+/* ==================== RANKING GLOBAL ==================== */
 async function loadAndRenderRanking() {
   $("ranking-list").innerHTML = `<div class="empty-state">Carregando ranking...</div>`;
   try {
@@ -517,11 +1137,12 @@ $("btn-confirm-room-password").addEventListener("click", async () => {
   }
 });
 
-/* ==================== CHAT (LOBBY + FLUTUANTE IN-GAME) ==================== */
+/* ==================== CHAT (LOBBY + ABA TELA INTEIRA) ==================== */
 function renderChatMessages(room, listId) {
   const box = $(listId);
   const msgs = room.chat ? Object.values(room.chat).sort((a, b) => a.timestamp - b.timestamp) : [];
-  const shouldScroll = box.scrollTop + box.clientHeight >= box.scrollHeight - 40 || msgs.length !== state.mpLastChatCount;
+  const shouldScroll =
+    box.scrollTop + box.clientHeight >= box.scrollHeight - 40 || msgs.length !== state.mpLastChatCount;
 
   box.innerHTML = "";
   msgs.forEach((m) => {
@@ -549,14 +1170,13 @@ function renderChatMessages(room, listId) {
 
 function updateChatPermissionsUI(room) {
   const allowed = Boolean(room.allowTextChat);
-
-  // Lobby chat
   $("chat-mode-badge").textContent = allowed ? "TEXTO + EMOJIS" : "SO EMOJIS";
+  $("ingame-chat-mode-badge").textContent = allowed ? "TEXTO + EMOJIS" : "SO EMOJIS";
+
   $("chat-text-input").disabled = !allowed;
   $("btn-send-chat").disabled = !allowed;
   $("chat-disabled-notice").classList.toggle("hidden", allowed);
 
-  // In-game chat
   $("ingame-chat-input").disabled = !allowed;
   $("btn-send-ingame-chat").disabled = !allowed;
   $("ingame-chat-disabled-notice").classList.toggle("hidden", allowed);
@@ -597,15 +1217,6 @@ $("chat-text-input").addEventListener("keydown", (e) => {
   if (e.key === "Enter") $("btn-send-chat").click();
 });
 
-// Chat flutuante in-game
-$("btn-ingame-chat").addEventListener("click", () => {
-  $("ingame-chat-drawer").classList.toggle("hidden");
-});
-
-$("btn-close-ingame-chat").addEventListener("click", () => {
-  $("ingame-chat-drawer").classList.add("hidden");
-});
-
 $("btn-toggle-ingame-emoji").addEventListener("click", () => {
   $("ingame-emoji-picker").classList.toggle("hidden");
 });
@@ -632,10 +1243,13 @@ $("ingame-chat-input").addEventListener("keydown", (e) => {
 function enterRoomSubscription(roomId) {
   exitRoomSubscription(false);
   state.roomId = roomId;
+  state.inGameTab = "answers";
+  state.unreadChatCount = 0;
   state.mpLastRenderedRoundKey = null;
   state.mpLastStopMarker = null;
   state.mpSubmittedRound = null;
   state.mpRecordedMatchAt = null;
+  state.mpLastChatCount = 0;
 
   state.unsubRoom = subscribeToRoom(roomId, (room) => {
     if (!room) {
@@ -651,15 +1265,31 @@ function enterRoomSubscription(roomId) {
       return;
     }
 
+    // Failover automatico de host caso o host caia/feche a aba
+    if (!room.players[room.hostId]) {
+      const sorted = Object.values(room.players).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+      if (sorted[0] && sorted[0].id === state.profile.id) {
+        import("./firebase-config.js").then(({ db, ref, update }) => {
+          update(ref(db, `rooms/${room.id}`), { hostId: state.profile.id }).catch(() => {});
+        });
+      }
+    }
+
     state.room = room;
     syncMultiplayerUI(room);
   });
 
   if (state.mpTickInterval) clearInterval(state.mpTickInterval);
-  state.mpTickInterval = setInterval(tickMultiplayerTimers, 200);
+  state.mpTickInterval = setInterval(tickMultiplayerTimers, 180);
 }
 
 async function exitRoomSubscription(shouldLeaveDB = true) {
+  stopTimerAudio();
+  clearRouletteTimers();
+  if (state.mpAutoSaveTimeout) {
+    clearTimeout(state.mpAutoSaveTimeout);
+    state.mpAutoSaveTimeout = null;
+  }
   if (state.unsubRoom) {
     state.unsubRoom();
     state.unsubRoom = null;
@@ -671,8 +1301,7 @@ async function exitRoomSubscription(shouldLeaveDB = true) {
   const prevRoomId = state.roomId;
   state.roomId = null;
   state.room = null;
-  $("btn-ingame-chat").classList.add("hidden");
-  $("ingame-chat-drawer").classList.add("hidden");
+  $("ingame-nav-tabs").classList.add("hidden");
 
   if (shouldLeaveDB && prevRoomId) {
     try {
@@ -682,12 +1311,26 @@ async function exitRoomSubscription(shouldLeaveDB = true) {
 }
 
 function syncMultiplayerUI(room) {
+  const newChatCount = room.chat ? Object.keys(room.chat).length : 0;
+  if (newChatCount > state.mpLastChatCount && state.inGameTab !== "chat" && isInActiveMatch()) {
+    state.unreadChatCount += newChatCount - state.mpLastChatCount;
+    $("chat-unread-badge").textContent = state.unreadChatCount;
+    $("chat-unread-badge").classList.remove("hidden");
+  }
+
   renderChatMessages(room, "lobby-chat-messages");
   renderChatMessages(room, "ingame-chat-messages");
   updateChatPermissionsUI(room);
-  state.mpLastChatCount = room.chat ? Object.keys(room.chat).length : 0;
+  state.mpLastChatCount = newChatCount;
+
+  if (state.inGameTab === "ranking" && isInActiveMatch()) {
+    renderInGameScoreboard();
+  }
 
   if (room.status === "waiting") {
+    stopTimerAudio();
+    clearRouletteTimers();
+    state.inGameTab = "answers";
     state.mpLastRenderedRoundKey = null;
     state.mpRecordedMatchAt = null;
     renderLobbyScreen(room);
@@ -707,7 +1350,9 @@ function syncMultiplayerUI(room) {
   }
 
   if (room.status === "reviewing") {
-    // Submete respostas locais se ainda nao enviou nesta rodada
+    stopTimerAudio();
+    clearRouletteTimers();
+
     if (state.mpSubmittedRound !== game.currentRound) {
       state.mpSubmittedRound = game.currentRound;
       const map = collectCurrentClassicInputs(room.topics || DEFAULT_TOPICS);
@@ -725,6 +1370,9 @@ function syncMultiplayerUI(room) {
   }
 
   if (room.status === "finished") {
+    stopTimerAudio();
+    clearRouletteTimers();
+    state.inGameTab = "answers";
     renderPodiumMP(room);
   }
 }
@@ -823,7 +1471,7 @@ function updateClassicProgress(topicsCount) {
   $("classic-fill-bar").style.width = `${Math.round((filled / Math.max(1, topicsCount)) * 100)}%`;
 }
 
-function buildClassicInputsGrid(topics, letter) {
+function buildClassicInputsGrid(topics, letter, isMultiplayer = false) {
   const grid = $("classic-topics-inputs");
   grid.innerHTML = "";
   topics.forEach((topic, idx) => {
@@ -833,14 +1481,28 @@ function buildClassicInputsGrid(topics, letter) {
       <label>${escapeHtml(topic)}</label>
       <input type="text" class="classic-topic-input" data-idx="${idx}" placeholder="Com letra ${escapeHtml(letter)}..." autocomplete="off" />
     `;
-    card.querySelector("input").addEventListener("input", () => updateClassicProgress(topics.length));
+    card.querySelector("input").addEventListener("input", () => {
+      updateClassicProgress(topics.length);
+      if (isMultiplayer && state.room && state.room.status === "playing") {
+        clearTimeout(state.mpAutoSaveTimeout);
+        state.mpAutoSaveTimeout = setTimeout(() => {
+          if (state.room && state.room.status === "playing") {
+            submitClassicAnswers(
+              state.room.id,
+              state.profile.id,
+              state.room.game.currentRound,
+              collectCurrentClassicInputs(topics)
+            );
+          }
+        }, 550);
+      }
+    });
     grid.appendChild(card);
   });
   updateClassicProgress(topics.length);
 }
 
 function renderClassicMP(room) {
-  showScreen("screen-game-classic", "STOP CLASSICO");
   const game = room.game;
   const topics = room.topics || DEFAULT_TOPICS;
   const roundKey = `mp_${game.matchStartedAt}_${game.currentRound}`;
@@ -853,11 +1515,24 @@ function renderClassicMP(room) {
   if (state.mpLastRenderedRoundKey !== roundKey) {
     state.mpLastRenderedRoundKey = roundKey;
     state.mpSubmittedRound = null;
-    buildClassicInputsGrid(topics, game.letter);
+    state.inGameTab = "answers";
+    showScreen("screen-game-classic", "STOP CLASSICO");
+    buildClassicInputsGrid(topics, game.letter, true);
+    $("btn-trigger-stop").disabled = true;
+
+    playLetterRoulette(game.letter, () => {
+      $("btn-trigger-stop").disabled = false;
+      if (state.room && state.room.status === "playing") {
+        startTimerAudio();
+      }
+    });
+  } else if (state.inGameTab === "answers") {
+    showScreen("screen-game-classic", "STOP CLASSICO");
   }
 }
 
 $("btn-trigger-stop").addEventListener("click", async () => {
+  if (state.roulettePlaying) return;
   if (state.botGame && state.botGame.mode === "classic") {
     triggerBotClassicStop(state.profile.name);
     return;
@@ -868,12 +1543,14 @@ $("btn-trigger-stop").addEventListener("click", async () => {
   const map = collectCurrentClassicInputs(topics);
   state.mpSubmittedRound = state.room.game.currentRound;
   await submitClassicAnswers(state.room.id, state.profile.id, state.room.game.currentRound, map);
-  await triggerClassicStop(state.room.id, state.profile.name);
+  await triggerClassicStop(state.room.id, state.profile.name, state.room.game.currentRound);
 });
 
 /* ---- REVISAO DE PALAVRAS MULTIPLAYER ---- */
 function renderReviewMP(room) {
-  showScreen("screen-review", "AMOSTRA DE PALAVRAS");
+  if (state.inGameTab === "answers") {
+    showScreen("screen-review", "AMOSTRA DE PALAVRAS");
+  }
   const game = room.game;
   const topics = room.topics || DEFAULT_TOPICS;
   const topicIndex = Number(game.reviewTopicIndex) || 0;
@@ -888,8 +1565,10 @@ function renderReviewMP(room) {
   $("review-progress-bar").style.width = `${Math.round(((topicIndex + 1) / topics.length) * 100)}%`;
 
   const players = Object.values(room.players || {}).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+  const playerIds = players.map((p) => p.id);
   const roundAnswers = (game.answers && game.answers[roundNum]) || {};
   const topicVotes = (game.votes && game.votes[topicIndex]) || {};
+  const previewPoints = calculateTopicPointsMap(playerIds, roundAnswers, topicIndex, topicVotes);
 
   const grid = $("review-answers-grid");
   grid.innerHTML = "";
@@ -900,6 +1579,7 @@ function renderReviewMP(room) {
     const playerVotes = topicVotes[p.id] || {};
     const myVote = playerVotes[state.profile.id];
     const approvedOverall = isWordApprovedByVotes(word, playerVotes);
+    const ptsPreview = previewPoints[p.id] || 0;
 
     const card = document.createElement("div");
     let statusClass = "";
@@ -908,12 +1588,12 @@ function renderReviewMP(room) {
     if (!hasWord) {
       statusClass = "disabled";
       statusLabel = "Em branco (0 PTS)";
-    } else if (myVote === true || (myVote === undefined && approvedOverall)) {
+    } else if (approvedOverall) {
       statusClass = "approved";
-      statusLabel = "APROVADA (+5 PTS)";
-    } else if (myVote === false) {
+      statusLabel = ptsPreview === 5 ? "REPETIDA (+5 PTS)" : "APROVADA (+10 PTS)";
+    } else if (myVote === false || Object.keys(playerVotes).length > 0) {
       statusClass = "rejected";
-      statusLabel = "NAO APROVADA";
+      statusLabel = "NAO APROVADA (0 PTS)";
     }
 
     card.className = `review-card ${statusClass}`;
@@ -942,13 +1622,13 @@ function renderReviewMP(room) {
 
   $("review-continue-status").textContent = `${readyCount} de ${players.length} jogadores prontos para continuar`;
   $("btn-review-continue").disabled = iAmReady;
-  $("btn-review-continue").textContent = iAmReady ? "AGUARDANDO OUTROS..." : "CONTINUAR";
+  setContinueButtonLabel(iAmReady ? "AGUARDANDO OUTROS..." : "CONTINUAR");
 
   const isHost = room.hostId === state.profile.id;
   $("btn-host-force-next").classList.toggle("hidden", !isHost);
 
   if (isHost && readyCount >= players.length && players.length > 0) {
-    advanceClassicReview(room);
+    advanceClassicReview(room, topicIndex);
   }
 }
 
@@ -963,12 +1643,14 @@ $("btn-review-continue").addEventListener("click", async () => {
 
 $("btn-host-force-next").addEventListener("click", async () => {
   if (!state.room) return;
-  await advanceClassicReview(state.room);
+  await advanceClassicReview(state.room, state.room.game?.reviewTopicIndex);
 });
 
 /* ---- BATATA QUENTE 1v1 MULTIPLAYER ---- */
 function renderHotPotatoMP(room) {
-  showScreen("screen-hotpotato", "BATATA QUENTE 1v1");
+  if (state.inGameTab === "answers") {
+    showScreen("screen-hotpotato", "BATATA QUENTE 1v1");
+  }
   const game = room.game;
   const p1 = room.players[game.p1Id] || { name: "P1", score: 0, avatarUrl: "" };
   const p2 = room.players[game.p2Id] || { name: "P2", score: 0, avatarUrl: "" };
@@ -977,9 +1659,12 @@ function renderHotPotatoMP(room) {
 
   $("hp-round-num").textContent = `${game.currentRound} / ${game.totalRounds}`;
   $("hp-p1-avatar").src = getSafeAvatar(p1.avatarUrl);
+  $("hp-p1-avatar").onerror = () => ($("hp-p1-avatar").src = DEFAULT_AVATAR);
   $("hp-p1-name").textContent = p1.name;
   $("hp-p1-wins").textContent = p1.score || 0;
+
   $("hp-p2-avatar").src = getSafeAvatar(p2.avatarUrl);
+  $("hp-p2-avatar").onerror = () => ($("hp-p2-avatar").src = DEFAULT_AVATAR);
   $("hp-p2-name").textContent = p2.name;
   $("hp-p2-wins").textContent = p2.score || 0;
 
@@ -1030,15 +1715,17 @@ function tickMultiplayerTimers() {
 
   if (game.mode === "classic") {
     const dur = Number(game.roundDurationSec) || 60;
-    const elapsed = (Date.now() - (game.roundStartedAt || Date.now())) / 1000;
-    const remaining = Math.max(0, dur - elapsed);
+    const now = Date.now();
+    const startAt = game.roundStartedAt || now;
+    const remaining = now < startAt ? dur : Math.max(0, dur - (now - startAt) / 1000);
+
     $("classic-timer-seconds").textContent = `${Math.ceil(remaining)}s`;
     $("classic-timer-bar").style.width = `${(remaining / dur) * 100}%`;
 
-    if (remaining <= 0 && room.hostId === state.profile.id) {
+    if (remaining <= 0 && !state.roulettePlaying && room.hostId === state.profile.id) {
       const topics = room.topics || DEFAULT_TOPICS;
       submitClassicAnswers(room.id, state.profile.id, game.currentRound, collectCurrentClassicInputs(topics));
-      triggerClassicStop(room.id, "TEMPO ESGOTADO");
+      triggerClassicStop(room.id, "TEMPO ESGOTADO", game.currentRound);
     }
   } else if (game.mode === "hotpotato") {
     const dur = Number(game.turnDurationSec) || 15;
@@ -1055,6 +1742,8 @@ function tickMultiplayerTimers() {
 
 /* ---- PODIO MULTIPLAYER ---- */
 function renderPodiumUI(sortedPlayers, isBotMatch) {
+  stopTimerAudio();
+  clearRouletteTimers();
   showScreen("screen-podium", "PODIO FINAL");
 
   const medals = ["1º LUGAR", "2º LUGAR", "3º LUGAR"];
@@ -1086,6 +1775,10 @@ function renderPodiumUI(sortedPlayers, isBotMatch) {
     `
     )
     .join("");
+
+  document.querySelectorAll("#podium-top3 img, #podium-full-list img").forEach((img) => {
+    img.onerror = () => (img.src = DEFAULT_AVATAR);
+  });
 
   $("btn-podium-back-lobby").textContent = isBotMatch ? "JOGAR NOVAMENTE" : "VOLTAR AO LOBBY";
 }
@@ -1129,6 +1822,8 @@ $("btn-podium-exit-menu").addEventListener("click", async () => {
 
 /* ==================== MODO CONTRA BOT ==================== */
 function clearBotTimers() {
+  stopTimerAudio();
+  clearRouletteTimers();
   state.botTimers.forEach((id) => {
     clearInterval(id);
     clearTimeout(id);
@@ -1145,6 +1840,7 @@ $("bot-mode-select").addEventListener("change", (e) => {
 
 $("btn-start-bot-game").addEventListener("click", () => {
   clearBotTimers();
+  state.inGameTab = "answers";
   const mode = $("bot-mode-select").value;
   const difficulty = $("bot-difficulty").value;
 
@@ -1178,6 +1874,7 @@ function startBotClassic({ difficulty, totalRounds, roundDurationSec, topics }) 
     usedLetters: [],
     playerScore: 0,
     botScore: 0,
+    inReview: false,
     startedAt: Date.now(),
     botAnswers: {},
     playerAnswers: {},
@@ -1193,68 +1890,98 @@ function beginBotClassicRound() {
   const letter = pickRandomLetter(g.usedLetters);
   g.letter = letter;
   g.usedLetters.push(letter);
-  g.roundStartedAt = Date.now();
+  g.inReview = false;
   g.botAnswers = {};
   g.playerAnswers = {};
   g.votes = {};
   g.reviewTopicIndex = 0;
+  state.inGameTab = "answers";
 
   showScreen("screen-game-classic", "STOP vs BOT");
   $("classic-round-label").textContent = `${g.currentRound} / ${g.totalRounds}`;
   $("classic-letter-display").textContent = letter;
   $("classic-my-score").textContent = `${g.playerScore} PTS`;
-  buildClassicInputsGrid(g.topics, letter);
+  $("classic-timer-seconds").textContent = `${g.roundDurationSec}s`;
+  $("classic-timer-bar").style.width = "100%";
+  buildClassicInputsGrid(g.topics, letter, false);
+  $("btn-trigger-stop").disabled = true;
 
-  // Bot preenche suas respostas aos poucos
-  const speedMap = { easy: 4500, medium: 2400, hard: 1300 };
-  const perWordMs = speedMap[g.difficulty] || 2400;
-  let botStep = 0;
+  playLetterRoulette(letter, () => {
+    if (!state.botGame || g.inReview) return;
+    $("btn-trigger-stop").disabled = false;
+    g.roundStartedAt = Date.now();
+    startTimerAudio();
 
-  const botInterval = setInterval(() => {
-    if (!state.botGame || state.currentScreen !== "screen-game-classic") {
-      clearInterval(botInterval);
-      return;
-    }
-    if (botStep < g.topics.length) {
-      const skipChance = g.difficulty === "easy" ? 0.25 : g.difficulty === "medium" ? 0.1 : 0;
-      g.botAnswers[botStep] =
-        Math.random() < skipChance ? "" : getBotWord(g.topics[botStep], g.letter, Object.values(g.botAnswers));
-      botStep++;
-    } else {
-      clearInterval(botInterval);
-      triggerBotClassicStop("BOT");
-    }
-  }, perWordMs);
+    const speedMap = { easy: 4500, medium: 2400, hard: 1300 };
+    const perWordMs = speedMap[g.difficulty] || 2400;
+    let botStep = 0;
 
-  const timerInterval = setInterval(() => {
-    if (!state.botGame || state.currentScreen !== "screen-game-classic") {
-      clearInterval(timerInterval);
-      return;
-    }
-    const elapsed = (Date.now() - g.roundStartedAt) / 1000;
-    const rem = Math.max(0, g.roundDurationSec - elapsed);
-    $("classic-timer-seconds").textContent = `${Math.ceil(rem)}s`;
-    $("classic-timer-bar").style.width = `${(rem / g.roundDurationSec) * 100}%`;
-    if (rem <= 0) {
-      clearInterval(timerInterval);
-      triggerBotClassicStop("TEMPO ESGOTADO");
-    }
-  }, 150);
+    const botInterval = setInterval(() => {
+      if (!state.botGame || g.inReview) {
+        clearInterval(botInterval);
+        return;
+      }
+      if (botStep < g.topics.length) {
+        const skipChance = g.difficulty === "easy" ? 0.25 : g.difficulty === "medium" ? 0.1 : 0;
+        g.botAnswers[botStep] =
+          Math.random() < skipChance ? "" : getBotWord(g.topics[botStep], g.letter, Object.values(g.botAnswers));
+        botStep++;
+      } else {
+        clearInterval(botInterval);
+        triggerBotClassicStop("BOT");
+      }
+    }, perWordMs);
 
-  state.botTimers.push(botInterval, timerInterval);
+    const timerInterval = setInterval(() => {
+      if (!state.botGame || g.inReview) {
+        clearInterval(timerInterval);
+        return;
+      }
+      const elapsed = (Date.now() - g.roundStartedAt) / 1000;
+      const rem = Math.max(0, g.roundDurationSec - elapsed);
+      $("classic-timer-seconds").textContent = `${Math.ceil(rem)}s`;
+      $("classic-timer-bar").style.width = `${(rem / g.roundDurationSec) * 100}%`;
+      if (rem <= 0) {
+        clearInterval(timerInterval);
+        triggerBotClassicStop("TEMPO ESGOTADO");
+      }
+    }, 150);
+
+    state.botTimers.push(botInterval, timerInterval);
+  });
 }
 
 function triggerBotClassicStop(who) {
   clearBotTimers();
   const g = state.botGame;
-  if (!g) return;
+  if (!g || g.inReview) return;
+  g.inReview = true;
   g.playerAnswers = collectCurrentClassicInputs(g.topics);
+  state.inGameTab = "answers";
   showStopPop(`${who} DEU STOP!`);
   renderBotReviewScreen();
 }
 
+function getBotTopicPointsPreview(g, idx) {
+  const v = g.votes[idx] || {};
+  const pWord = g.playerAnswers[idx] || "";
+  const bWord = g.botAnswers[idx] || "";
+  const pOk = pWord.trim() && v.player === true;
+  const bOk = bWord.trim() && v.bot === true;
+
+  if (pOk && bOk && normalizeAnswerWord(pWord) === normalizeAnswerWord(bWord)) {
+    return { player: 5, bot: 5 };
+  }
+  return {
+    player: pOk ? 10 : 0,
+    bot: bOk ? 10 : 0
+  };
+}
+
 function renderBotReviewScreen() {
-  showScreen("screen-review", "REVISAO vs BOT");
+  if (state.inGameTab === "answers") {
+    showScreen("screen-review", "REVISAO vs BOT");
+  }
   const g = state.botGame;
   const idx = g.reviewTopicIndex;
   const topicName = g.topics[idx];
@@ -1266,9 +1993,10 @@ function renderBotReviewScreen() {
   $("review-progress-bar").style.width = `${Math.round(((idx + 1) / g.topics.length) * 100)}%`;
   $("btn-host-force-next").classList.add("hidden");
   $("btn-review-continue").disabled = false;
-  $("btn-review-continue").textContent = "CONTINUAR";
+  setContinueButtonLabel("CONTINUAR");
 
   if (!g.votes[idx]) g.votes[idx] = {};
+  const ptsPreview = getBotTopicPointsPreview(g, idx);
 
   const participants = [
     { id: "player", name: state.profile.name, avatar: getSafeAvatar(state.profile.avatarUrl), word: g.playerAnswers[idx] || "" },
@@ -1280,6 +2008,7 @@ function renderBotReviewScreen() {
   participants.forEach((p) => {
     const hasWord = p.word.trim().length > 0;
     const voteVal = g.votes[idx][p.id];
+    const pts = ptsPreview[p.id];
     const card = document.createElement("div");
     let cls = "";
     let lbl = "Clique para aprovar";
@@ -1288,10 +2017,10 @@ function renderBotReviewScreen() {
       lbl = "Em branco (0 PTS)";
     } else if (voteVal === true) {
       cls = "approved";
-      lbl = "APROVADA (+5 PTS)";
+      lbl = pts === 5 ? "REPETIDA (+5 PTS)" : "APROVADA (+10 PTS)";
     } else if (voteVal === false) {
       cls = "rejected";
-      lbl = "NAO APROVADA";
+      lbl = "NAO APROVADA (0 PTS)";
     }
 
     card.className = `review-card ${cls}`;
@@ -1312,15 +2041,15 @@ function renderBotReviewScreen() {
     grid.appendChild(card);
   });
 
-  $("review-continue-status").textContent = "Aprove as palavras validas e clique em CONTINUAR";
+  $("review-continue-status").textContent = "Aprove as palavras validas (10 pts unica / 5 pts igual) e clique em CONTINUAR";
 }
 
 function advanceBotClassicReview() {
   const g = state.botGame;
   const idx = g.reviewTopicIndex;
-  const v = g.votes[idx] || {};
-  if (v.player === true && (g.playerAnswers[idx] || "").trim()) g.playerScore += 5;
-  if (v.bot === true && (g.botAnswers[idx] || "").trim()) g.botScore += 5;
+  const earned = getBotTopicPointsPreview(g, idx);
+  g.playerScore += earned.player;
+  g.botScore += earned.bot;
 
   if (idx + 1 < g.topics.length) {
     g.reviewTopicIndex++;
@@ -1367,7 +2096,9 @@ function startBotHotPotato(difficulty) {
 
 function renderBotHotPotatoUI() {
   const g = state.botGame;
-  showScreen("screen-hotpotato", "BATATA QUENTE vs BOT");
+  if (state.inGameTab === "answers") {
+    showScreen("screen-hotpotato", "BATATA QUENTE vs BOT");
+  }
   const isMyTurn = g.turn === "player";
 
   $("hp-round-num").textContent = `${g.currentRound} / 3`;
@@ -1392,7 +2123,7 @@ function renderBotHotPotatoUI() {
 function scheduleBotHotPotatoReply() {
   const g = state.botGame;
   const failChance = g.difficulty === "easy" ? 0.35 : g.difficulty === "medium" ? 0.18 : 0.05;
-  if (Math.random() < failChance) return; // Bot deixa o tempo estourar
+  if (Math.random() < failChance) return;
 
   const delayRange =
     g.difficulty === "easy" ? [4500, 9500] : g.difficulty === "medium" ? [2500, 5200] : [1200, 2600];
@@ -1443,7 +2174,7 @@ function runBotHotPotatoLoop() {
 
   const timer = setInterval(() => {
     const g = state.botGame;
-    if (!g || g.mode !== "hotpotato" || state.currentScreen !== "screen-hotpotato") {
+    if (!g || g.mode !== "hotpotato") {
       clearInterval(timer);
       return;
     }
@@ -1454,6 +2185,7 @@ function runBotHotPotatoLoop() {
     $("hp-timer-bar").style.width = `${(rem / g.turnDurationSec) * 100}%`;
 
     if (rem <= 0) {
+      playSfx("alarm.mp3");
       if (g.turn === "player") {
         g.botWins++;
         g.lastPlayText = "A batata explodiu com voce! Ponto do Bot!";
@@ -1534,5 +2266,7 @@ $("btn-close-password-modal").addEventListener("click", () => {
 
 /* ==================== BOOT ==================== */
 renderProfileHeader();
+applyAudioSettingsToPlayers();
+discoverMusicTracks();
 syncPlayerProfileToDB(state.profile).catch(() => {});
 showScreen("screen-menu");

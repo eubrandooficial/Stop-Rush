@@ -24,6 +24,17 @@
     </div>
   </div>
 
+  <!-- Overlay Roleta de Letras -->
+  <div id="roulette-overlay" class="stop-overlay hidden">
+    <div class="roulette-card card-blue">
+      <div id="roulette-status-text" class="roulette-title">SORTEANDO LETRA...</div>
+      <div class="roulette-window">
+        <div class="roulette-center-frame" aria-hidden="true"></div>
+        <div id="roulette-track" class="roulette-track"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Barra superior (oculta no menu principal) -->
   <header id="top-bar" class="top-bar hidden">
     <button id="btn-back-menu" class="btn-icon-circle" title="Voltar ao Menu">
@@ -36,11 +47,45 @@
       <img src="logo.png" alt="STOP RUSH" class="top-bar-logo" />
       <span id="top-bar-title" class="top-bar-title">STOP RUSH</span>
     </div>
-    <button id="btn-top-profile" class="top-profile-chip" title="Meu Perfil">
-      <img id="top-avatar-img" src="" alt="Avatar" class="avatar-xs" />
-      <span id="top-player-name">Jogador</span>
-    </button>
+    <div class="top-bar-right">
+      <button id="btn-top-settings" class="btn-icon-circle" title="Configuracoes de Som">
+        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </button>
+      <button id="btn-top-profile" class="top-profile-chip" title="Meu Perfil">
+        <img id="top-avatar-img" src="" alt="Avatar" class="avatar-xs" />
+        <span id="top-player-name">Jogador</span>
+      </button>
+    </div>
   </header>
+
+  <!-- Abas estilo Stopots durante a partida (Respostas / Ranking / Chat) -->
+  <nav id="ingame-nav-tabs" class="ingame-nav-tabs hidden">
+    <button id="tab-btn-answers" class="ingame-tab-btn active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 20h9"></path>
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+      </svg>
+      <span>RESPOSTAS</span>
+    </button>
+    <button id="tab-btn-ranking" class="ingame-tab-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+        <path d="M4 22h16"></path>
+      </svg>
+      <span>RANKING</span>
+    </button>
+    <button id="tab-btn-chat" class="ingame-tab-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+      </svg>
+      <span>CHAT</span>
+      <span id="chat-unread-badge" class="tab-unread-badge hidden">0</span>
+    </button>
+  </nav>
 
   <main class="app-shell">
     <!-- ==================== 1. MENU PRINCIPAL ==================== -->
@@ -58,15 +103,26 @@
               <div id="menu-player-name" class="menu-player-name">Jogador</div>
             </div>
           </div>
-          <button id="btn-menu-edit-profile" class="btn-yellow btn-sm">
-            <span class="icon-badge-black">
-              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                <circle cx="12" cy="7" r="4"></circle>
-              </svg>
-            </span>
-            PERFIL
-          </button>
+          <div class="menu-banner-btns">
+            <button id="btn-menu-settings" class="btn-yellow btn-sm" title="Volume e Musica">
+              <span class="icon-badge-black">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+              </span>
+              SONS
+            </button>
+            <button id="btn-menu-edit-profile" class="btn-yellow btn-sm">
+              <span class="icon-badge-black">
+                <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </span>
+              PERFIL
+            </button>
+          </div>
         </div>
 
         <div class="menu-actions-grid">
@@ -156,7 +212,9 @@
         <div class="profile-editor-grid">
           <div class="profile-preview-box">
             <img id="profile-preview-img" src="" alt="Preview" class="avatar-xl" />
-            <span class="hint-text center">Cole URL de imagem ou GIF animado</span>
+            <input id="input-profile-upload" type="file" accept="image/*" class="hidden" />
+            <button id="btn-trigger-upload" type="button" class="btn-yellow btn-xs btn-full">ENVIAR FOTO (UPLOAD)</button>
+            <button id="btn-open-avatar-creator" type="button" class="btn-yellow btn-xs btn-full">CRIAR FOTO (BONECO)</button>
           </div>
 
           <div class="profile-form-fields">
@@ -166,8 +224,8 @@
             </div>
 
             <div class="field-group">
-              <label for="input-profile-avatar">URL da Foto ou GIF</label>
-              <input id="input-profile-avatar" type="url" placeholder="https://exemplo.com/avatar.gif" />
+              <label for="input-profile-avatar">URL da Foto, GIF ou DataURL</label>
+              <input id="input-profile-avatar" type="text" placeholder="https://exemplo.com/avatar.gif" />
             </div>
 
             <button id="btn-save-profile" class="btn-yellow btn-full">
@@ -563,14 +621,14 @@
 
         <div class="progress-label-row">
           <span id="review-topic-counter">Topico 1 de 10</span>
-          <span>5 PTS por palavra aprovada</span>
+          <span>10 PTS (unica) • 5 PTS (repetida)</span>
         </div>
         <div class="progress-track slim">
           <div id="review-progress-bar" class="progress-fill"></div>
         </div>
 
         <div class="review-instruction">
-          Clique <strong>1 vez</strong> na palavra para <strong>APROVAR</strong>. Clique <strong>de novo</strong> para <strong>NAO APROVAR</strong>. Depois toque em Continuar!
+          Clique <strong>1 vez</strong> na palavra para <strong>APROVAR</strong>. Clique <strong>de novo</strong> para <strong>NAO APROVAR</strong>. Resposta unica = <strong>10 pts</strong>, igual = <strong>5 pts</strong>!
         </div>
 
         <div id="review-answers-grid" class="review-answers-grid"></div>
@@ -662,7 +720,134 @@
         </div>
       </div>
     </section>
+
+    <!-- ==================== 12. ABA IN-GAME: RANKING DA PARTIDA (TELA INTEIRA) ==================== -->
+    <section id="screen-ingame-ranking" class="screen">
+      <div class="card-blue panel-lg ingame-full-panel">
+        <div class="panel-header-row">
+          <h2 class="section-heading">
+            <span class="icon-badge-black">
+              <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+                <path d="M4 22h16"></path>
+              </svg>
+            </span>
+            PLACAR DA PARTIDA
+          </h2>
+          <span class="pill-badge yellow">AO VIVO</span>
+        </div>
+        <p class="hint-text" style="margin-bottom: 12px;">Toque em qualquer jogador para ver o perfil completo.</p>
+        <div id="ingame-ranking-list" class="ranking-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 13. ABA IN-GAME: CHAT DA PARTIDA (TELA INTEIRA) ==================== -->
+    <section id="screen-ingame-chat" class="screen">
+      <div class="card-blue panel-lg ingame-chat-fullscreen">
+        <div class="chat-header">
+          <h3>CHAT DA SALA</h3>
+          <span id="ingame-chat-mode-badge" class="pill-badge">TEXTO + EMOJIS</span>
+        </div>
+        <div id="ingame-chat-messages" class="chat-messages"></div>
+
+        <div id="ingame-emoji-picker" class="emoji-picker hidden">
+          <button class="ingame-emoji-choice" data-emoji="emoji1.png"><img src="emoji1.png" alt="Emoji 1" /></button>
+          <button class="ingame-emoji-choice" data-emoji="emoji2.png"><img src="emoji2.png" alt="Emoji 2" /></button>
+          <button class="ingame-emoji-choice" data-emoji="emoji3.png"><img src="emoji3.png" alt="Emoji 3" /></button>
+          <button class="ingame-emoji-choice" data-emoji="emoji4.png"><img src="emoji4.png" alt="Emoji 4" /></button>
+          <button class="ingame-emoji-choice" data-emoji="emoji5.png"><img src="emoji5.png" alt="Emoji 5" /></button>
+        </div>
+
+        <div class="chat-input-area">
+          <button id="btn-toggle-ingame-emoji" class="btn-icon-square" title="Emojis">
+            <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+              <line x1="9" y1="9" x2="9.01" y2="9"></line>
+              <line x1="15" y1="9" x2="15.01" y2="9"></line>
+            </svg>
+          </button>
+          <input id="ingame-chat-input" type="text" maxlength="120" placeholder="Digite sua mensagem na partida..." />
+          <button id="btn-send-ingame-chat" class="btn-yellow btn-sm">ENVIAR</button>
+        </div>
+        <div id="ingame-chat-disabled-notice" class="chat-disabled-notice hidden">
+          Chat de texto bloqueado pelo host. Use apenas emojis!
+        </div>
+      </div>
+    </section>
   </main>
+
+  <!-- ==================== MODAL: CONFIGURACOES DE AUDIO ==================== -->
+  <div id="modal-settings" class="modal-backdrop hidden">
+    <div class="modal-card card-blue small">
+      <button id="btn-close-settings-modal" class="btn-close-modal">X</button>
+      <h3 class="section-heading" style="font-size: 1.3rem;">CONFIGURACOES DE SOM</h3>
+
+      <div class="field-group">
+        <div class="slider-label-row">
+          <label for="setting-sfx-vol">Volume dos Sons / Menu</label>
+          <strong id="setting-sfx-val">80%</strong>
+        </div>
+        <input id="setting-sfx-vol" type="range" min="0" max="100" value="80" class="range-yellow" />
+      </div>
+
+      <div class="field-group">
+        <div class="slider-label-row">
+          <label for="setting-music-vol">Volume da Musica</label>
+          <strong id="setting-music-val">45%</strong>
+        </div>
+        <input id="setting-music-vol" type="range" min="0" max="100" value="45" class="range-yellow" />
+      </div>
+
+      <div class="toggle-card" style="margin-bottom: 4px;">
+        <div>
+          <div class="toggle-title">Desligar Musica</div>
+          <div class="toggle-sub">Silencia as musicas de fundo</div>
+        </div>
+        <label class="switch">
+          <input id="setting-music-off" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <button id="btn-confirm-settings" class="btn-yellow btn-full">CONFIRMAR</button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CRIADOR DE FOTO (BONECO) ==================== -->
+  <div id="modal-avatar-creator" class="modal-backdrop hidden">
+    <div class="modal-card card-blue avatar-creator-modal">
+      <button id="btn-close-avatar-modal" class="btn-close-modal">X</button>
+      <h3 class="section-heading" style="font-size: 1.35rem;">CRIADOR DE BONECO</h3>
+
+      <div class="avatar-creator-layout">
+        <div class="avatar-stage-col">
+          <div id="avatar-stage" class="avatar-stage">
+            <img id="layer-pele" class="avatar-layer hidden" alt="" />
+            <img id="layer-camisa" class="avatar-layer hidden" alt="" />
+            <img id="layer-olhos" class="avatar-layer hidden" alt="" />
+            <img id="layer-boca" class="avatar-layer hidden" alt="" />
+            <img id="layer-cabelo" class="avatar-layer hidden" alt="" />
+            <img id="layer-acessorio" class="avatar-layer hidden" alt="" />
+            <img id="layer-chapeu" class="avatar-layer hidden" alt="" />
+          </div>
+          <div class="avatar-bg-row">
+            <span>Fundo:</span>
+            <input id="avatar-bg-picker" type="color" value="#1a5ef0" />
+            <button id="btn-avatar-random" type="button" class="btn-yellow btn-xs">ALEATORIO</button>
+          </div>
+          <button id="btn-save-avatar-creator" type="button" class="btn-yellow btn-full">USAR ESTA FOTO</button>
+        </div>
+
+        <div class="avatar-options-col">
+          <div id="avatar-cat-tabs" class="avatar-cat-tabs"></div>
+          <div id="avatar-items-grid" class="avatar-items-grid">
+            <div class="empty-state">Carregando itens...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== MODAL: INSPECIONAR PERFIL ==================== -->
   <div id="modal-player-profile" class="modal-backdrop hidden">
@@ -686,43 +871,6 @@
         <input id="modal-pass-input" type="password" placeholder="Senha da sala..." />
       </div>
       <button id="btn-confirm-room-password" class="btn-yellow btn-full">ENTRAR NA SALA</button>
-    </div>
-  </div>
-
-  <!-- Chat flutuante em partida Multiplayer -->
-  <button id="btn-ingame-chat" class="floating-chat-btn hidden" title="Abrir Chat">
-    <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-    </svg>
-  </button>
-
-  <div id="ingame-chat-drawer" class="ingame-chat-drawer card-blue hidden">
-    <div class="chat-header">
-      <h3>CHAT DA PARTIDA</h3>
-      <button id="btn-close-ingame-chat" class="btn-yellow btn-xs">FECHAR</button>
-    </div>
-    <div id="ingame-chat-messages" class="chat-messages"></div>
-    <div id="ingame-emoji-picker" class="emoji-picker hidden">
-      <button class="ingame-emoji-choice" data-emoji="emoji1.png"><img src="emoji1.png" alt="Emoji 1" /></button>
-      <button class="ingame-emoji-choice" data-emoji="emoji2.png"><img src="emoji2.png" alt="Emoji 2" /></button>
-      <button class="ingame-emoji-choice" data-emoji="emoji3.png"><img src="emoji3.png" alt="Emoji 3" /></button>
-      <button class="ingame-emoji-choice" data-emoji="emoji4.png"><img src="emoji4.png" alt="Emoji 4" /></button>
-      <button class="ingame-emoji-choice" data-emoji="emoji5.png"><img src="emoji5.png" alt="Emoji 5" /></button>
-    </div>
-    <div class="chat-input-area">
-      <button id="btn-toggle-ingame-emoji" class="btn-icon-square" title="Emojis">
-        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"></circle>
-          <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
-          <line x1="9" y1="9" x2="9.01" y2="9"></line>
-          <line x1="15" y1="9" x2="15.01" y2="9"></line>
-        </svg>
-      </button>
-      <input id="ingame-chat-input" type="text" maxlength="120" placeholder="Mensagem..." />
-      <button id="btn-send-ingame-chat" class="btn-yellow btn-xs">OK</button>
-    </div>
-    <div id="ingame-chat-disabled-notice" class="chat-disabled-notice hidden">
-      Texto bloqueado. Use apenas emojis!
     </div>
   </div>
 

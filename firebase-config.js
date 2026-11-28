@@ -8,7 +8,8 @@ import {
   remove,
   push,
   onValue,
-  onDisconnect
+  onDisconnect,
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const firebaseConfig = {
@@ -24,4 +25,16 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
 
-export { app, db, ref, set, get, update, remove, push, onValue, onDisconnect };
+export {
+  app,
+  db,
+  ref,
+  set,
+  get,
+  update,
+  remove,
+  push,
+  onValue,
+  onDisconnect,
+  runTransaction
+};
